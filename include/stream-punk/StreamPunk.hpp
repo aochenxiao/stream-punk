@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 aochenxiao
+// Copyright (c) 2026 aochenxiao
 // SPDX-License-Identifier: MIT
 
 /*
@@ -130,6 +130,7 @@
 #include <memory>
 
 #include <chrono>
+#include <limits>
 
 #include <any>
 #include <atomic>
@@ -402,6 +403,10 @@ struct I {
     std::unordered_map<PtrValue, Sptr<void>> sptrSet;
     std::unordered_map<PtrValue, void* > ptrSet;
 
+    // 单个容器/字符串反序列化允许占用的最大字节数（默认 64 MiB）。
+    // 防止损坏或恶意数据用超大长度触发巨量分配；需要更大规模时可显式调高。
+    size_t maxContainerBytes = 64ull * 1024ull * 1024ull;
+
     explicit I(std::istream& is)
         : _ownedReader(std::make_unique<SpStreamReader>(is))
         , r(_ownedReader.get()) {}
@@ -483,9 +488,11 @@ Xt_CustomType(X_DEF_TypeID_custom);
 # undef X_DEF_TypeID_kind
 
 namespace detail {
-    constexpr static size_t customTypeBeginNum = static_cast<size_t>(E_type::Base) + 1;
-    constexpr static size_t customTypeNum = static_cast<size_t>(E_type::e_customType) - customTypeBeginNum;
     using PFN_VoidPtrCreator = Base * (*)();
+    // typeId → 创建函数。键是真实 typeId，不做任何“起始值减法”：
+    // 显式 ID 通道（SP_GEN_TYPES/TypeID_t 显式特化）允许非连续 ID、允许空洞，
+    // 用数组下标定位会直接错位或越界。
+    using CreatorMap = std::unordered_map<Sz, PFN_VoidPtrCreator>;
 
     template <typename T> constexpr bool trivially_copyable =
         std::is_trivially_copyable_v<std::remove_cvref_t<T>>
@@ -499,7 +506,7 @@ namespace detail {
 // 不传则使用函数内静态变量（向后兼容，单模块场景）。
 // 跨 DLL 时，主程序创建 SpRegistry，传给各 DLL 的 INIT_StreamPunk(&reg)。
 struct SpRegistry {
-    std::array<detail::PFN_VoidPtrCreator, detail::customTypeNum> creators{};
+    detail::CreatorMap creators{};
     std::unordered_map<Sz, std::string> typeID2ClassName;
     std::unordered_map<Sz, std::string> ormTableMap;
 };
@@ -514,7 +521,7 @@ namespace detail {
     inline auto& all_custom_creator_pfn() {
         auto* reg = _sp_registry_ptr();
         if (reg) return reg->creators;
-        static std::array<PFN_VoidPtrCreator, customTypeNum> arr{};
+        static CreatorMap arr{};
         return arr;
     }
 }
@@ -742,6 +749,9 @@ namespace detail {
     template <typename T> constexpr bool is_std_array_v = is_std_array<T>::value;
 
     template<typename ValueType, typename T> inline void writeSpan(O& o, T const& v) {
+        if (v.size() > static_cast<size_t>((std::numeric_limits<Sz>::max)())) {
+            throw SpDataError("write failed: container size exceeds Sz (u32) range");
+        }
         o << static_cast<Sz>(v.size());
         if constexpr (trivially_copyable<ValueType>) {
             /*
@@ -756,10 +766,31 @@ namespace detail {
             }
         }
     }
+    // 校验容器元素数量是否超出 I::maxContainerBytes，避免超大分配。
+    template<typename Elem> inline void checkReadCount(I& i, size_t count, const char* what) {
+        constexpr size_t elemSize = sizeof(Elem) == 0 ? 1 : sizeof(Elem);
+        if (count > i.maxContainerBytes / elemSize) {
+            std::stringstream ss;
+            ss << "read failed: " << what << " size " << count
+               << " exceeds limit " << i.maxContainerBytes << " bytes";
+            throw SpDataError(ss.str());
+        }
+    }
+
     template <typename ValueType, typename T> inline void readSpan(I& i, T& v) {
         Sz size;
         i >> size;
-        if constexpr (!is_std_array_v<T>) {
+        if constexpr (is_std_array_v<T>) {
+            // 定长数组在流里的长度必须与声明一致，否则拒绝读取（防止越界写）。
+            if (static_cast<size_t>(size) != std::tuple_size_v<T>) {
+                std::stringstream ss;
+                ss << "read failed: std::array size mismatch, stream=" << size
+                   << " expected=" << std::tuple_size_v<T>;
+                throw SpDataError(ss.str());
+            }
+        }
+        else {
+            checkReadCount<ValueType>(i, size, "container");
             v.resize(size);
         }
         if constexpr (trivially_copyable<ValueType>) {
@@ -832,6 +863,9 @@ template<size_t   N> inline I& operator>>(I& i, std::bitset<N>& v) {
     /* ======================= 不连续的容器类型 ===================== */
 namespace detail {
     template<typename ValueType, typename T> inline void write(O& o, T const& v) {
+        if (v.size() > static_cast<size_t>((std::numeric_limits<Sz>::max)())) {
+            throw SpDataError("write failed: container size exceeds Sz (u32) range");
+        }
         Sz sz = static_cast<Sz>(v.size());
         o << sz;
         for (auto&& x : v) {
@@ -839,6 +873,9 @@ namespace detail {
         }
     }
     template<typename T> inline void writeMap(O& o, T const& v) {
+        if (v.size() > static_cast<size_t>((std::numeric_limits<Sz>::max)())) {
+            throw SpDataError("write failed: container size exceeds Sz (u32) range");
+        }
         Sz sz = static_cast<Sz>(v.size());
         o << sz;
         for (auto&& x : v) {
@@ -881,6 +918,7 @@ namespace detail {
     template<typename T> inline void read(I& i, T& v) {
         Sz sz;
         i >> sz;
+        checkReadCount<typename T::value_type>(i, sz, "container");
         for (size_t j = 0; j < sz; ++j) {
             v.emplace_back();
             i >> v.back();
@@ -889,6 +927,7 @@ namespace detail {
     template<typename T> inline void readSet(I& i, T& v) {
         Sz sz;
         i >> sz;
+        checkReadCount<typename T::value_type>(i, sz, "container");
         for (size_t j = 0; j < sz; ++j) {
             typename T::value_type temp{};
             i >> temp;
@@ -898,6 +937,7 @@ namespace detail {
     template<typename T> inline void readMap(I& i, T& v) {
         Sz sz;
         i >> sz;
+        checkReadCount<std::pair<typename T::key_type, typename T::mapped_type>>(i, sz, "map");
         for (size_t j = 0; j < sz; ++j) {
             typename T::key_type k{};
             typename T::mapped_type val{};
@@ -921,9 +961,10 @@ template<typename T, typename... Args> inline I& operator>>(I& i, std::unordered
     detail::readSet(i, v); return i;
 }
 template<typename T, typename... Args> inline I& operator>>(I& i, std::forward_list <T, Args...>& v) {
-    Sz sz;
-    i >> sz;
-    auto pos = v.before_begin();
+        Sz sz;
+        i >> sz;
+        detail::checkReadCount<T>(i, sz, "forward_list");
+        auto pos = v.before_begin();
     for (Sz j = 0; j < sz; ++j) {
         T temp{};
         i >> temp;
@@ -946,14 +987,17 @@ template<typename K, typename V, typename... Args> inline I& operator>>(I& i, st
 */
 namespace detail {
     inline Base* create_custom_type_from_typeID(Sz typeID) {
-        size_t creatorPfnIdx = typeID - (static_cast<size_t>(E_type::Base) + 1);
-        auto& pfnArr = all_custom_creator_pfn();
-        if (creatorPfnIdx >= pfnArr.size() || pfnArr[creatorPfnIdx] == nullptr) {
+        // 以 typeId 为键查表：显式 ID 通道的 ID 非连续，不能再用 id - 起始值 当下标。
+        auto& creators = all_custom_creator_pfn();
+        auto it = creators.find(typeID);
+        if (it == creators.end() || it->second == nullptr) {
             std::stringstream ss;
-            ss << "i >> typeID : Invalid typeID " << typeID << ". Valid range: 0-" << (pfnArr.size() - 1);
+            ss << "i >> typeID : Invalid typeID " << typeID
+               << "（该 typeID 未注册创建函数：请确认类型已在 Xt_CustomType 或显式 ID 通道注册，"
+                  "且 INIT_StreamPunk/SP_GEN_INIT 已用同一注册表执行）";
             throw SpTypeError(ss.str());
         }
-        return pfnArr[creatorPfnIdx]();
+        return it->second();
     }
     template<typename T> inline void createEmptyObj(I& i, T*& v){
         if constexpr (TypeID_t<T>::kind == E_type::e_customType || std::is_same_v<T, Base>) {
@@ -1529,11 +1573,11 @@ template<typename T, typename... Args> struct TypeDesc<std::basic_string<T, Args
     static inline constexpr auto v = detail::concat_arrays(SpTokenArr<1>{static_cast<SpToken>(E_type::string)}, TypeDesc<T>::v);
 };
 
-template<typename T, Sz N> struct TypeDesc<std::array<T, N>> {
+template<typename T, size_t N> struct TypeDesc<std::array<T, N>> {
     static inline constexpr auto v = detail::concat_arrays(SpTokenArr<2>{static_cast<SpToken>(E_type::array), N}, TypeDesc<T>::v);
 };
 
-template<Sz N> struct TypeDesc<std::bitset<N>> { static inline constexpr auto v = SpTokenArr<2>{ static_cast<SpToken>(E_type::bitset), N }; };
+template<size_t N> struct TypeDesc<std::bitset<N>> { static inline constexpr auto v = SpTokenArr<2>{ static_cast<SpToken>(E_type::bitset), N }; };
 
 template<typename T, typename... Args> struct TypeDesc<std::deque<T, Args...>> {
     static inline constexpr auto v = detail::concat_arrays(SpTokenArr<1>{static_cast<SpToken>(E_type::deque)}, TypeDesc<T>::v);
@@ -1632,14 +1676,51 @@ Xt_CustomType(X_CustomTypeDesc)
 
 template<typename... Types> struct TypesDesc { static inline constexpr auto v = detail::concat_arrays(TypeDesc<Types>::v...); };
 
-namespace detail {
-    constexpr static inline size_t SpCustomTypeBegin = static_cast<size_t>(E_type::Base) + 1;
-    constexpr static inline size_t SpCustomTypeNum = static_cast<size_t>(E_type::e_customType) - SpCustomTypeBegin;
-    inline auto& all_custom_type_desc() {
-        static std::array<std::vector<SpToken>, SpCustomTypeNum> arr{};
-        return arr;
+// ============================== 结构指纹 ==============================
+// FNV-1a 64：混合类型的 TypeDesc 与（自定义类型的）成员名。
+// 只反映“结构”，不包含默认值与类名，因此增删/改类型/改顺序/改名都会改变指纹。
+// 用于持久化数据自检：配合写读两端都需要的 Framed 记录（见 StreamPunkVersion.hpp）。
+inline constexpr uint64_t fnv1aByte(uint64_t h, uint8_t b) noexcept {
+    return (h ^ b) * 1099511628211ull;
+}
+
+inline constexpr uint64_t fnv1aToken(uint64_t h, SpToken t) noexcept {
+    unsigned v = static_cast<unsigned>(t);
+    char tmp[16];
+    int len = 0;
+    if (v == 0) tmp[len++] = '0';
+    while (v != 0) {
+        tmp[len++] = static_cast<char>('0' + (v % 10));
+        v /= 10;
     }
-}   // namespace detail
+    while (len > 0) h = fnv1aByte(h, static_cast<uint8_t>(tmp[--len]));
+    return fnv1aByte(h, static_cast<uint8_t>(','));
+}
+
+template<typename T>
+constexpr uint64_t structureFingerprint() noexcept {
+    uint64_t h = 1469598103934665603ull;
+    // 注意：自定义类型的 TypeDesc<T> 可能在类型尚未完整时就因 SFINAE 回退成
+    // 单个 typeID token。因此这里优先直接使用 T::_desc（调用点类型已完整）。
+    if constexpr (requires { T::_desc; }) {
+        for (SpToken t : T::_desc) h = fnv1aToken(h, t);
+    } else {
+        for (SpToken t : TypeDesc<T>::v) h = fnv1aToken(h, t);
+    }
+    if constexpr (requires { T::_membersName; }) {
+        for (auto name : T::_membersName) {
+            for (const char* p = name; *p != '\0'; ++p) {
+                h = fnv1aByte(h, static_cast<uint8_t>(*p));
+            }
+            h = fnv1aByte(h, 0xFF);
+        }
+    }
+    return h;
+}
+
+// 说明：原先这里有一张 std::array<std::vector<SpToken>, SpCustomTypeNum> 的“描述符表”，
+// 尺寸依赖自定义 ID 连续区间。它从未被任何代码读取（描述符实际来自各类型的
+// Base::getDesc() 虚函数 / TypeDesc<T>），因此整体删除，不再保留连续性假设。
 
 
 #define X_classMember(type__, name__, default__, ...) type__ name__ = default__;
@@ -1707,18 +1788,47 @@ friend I& operator>>(I& i, TypeName__& v) { i Xt__(X_rightShiftNamePod); return 
 #define UseDataPod(TypeName__) UseDataPodXt(TypeName__, Xt_##TypeName__)
 
 template<typename T> Base* custom_create() { return new T{}; }
-// 注册自定义类型：仅当类型完整且继承 Base 时才注册创建函数
+// 注册自定义类型：仅当类型完整且继承 Base 时才注册创建函数。
+// 以 typeId 为键写入映射，注册顺序不影响结果；不做区间减法，非连续 ID 也安全。
 template<typename T>
 inline void register_custom_type(Sz id) {
     if constexpr (requires { sizeof(T); }) {
         if constexpr (std::is_base_of_v<Base, T>) {
-            detail::all_custom_creator_pfn()[id - detail::customTypeBeginNum] = custom_create<T>;
+            detail::all_custom_creator_pfn()[id] = custom_create<T>;
         }
     }
 }
 #define X_reg_custom(type, name) \
     register_custom_type<name>(TypeID_t<name>::id); \
     registerSchemaClassName<name>();
+
+// ============================== 显式 ID 通道（契约 C2） ==============================
+// 适用：typeId 由 TypeID_t<T> 的显式特化给出（不属于 Xt_CustomType，两条通道互斥，见契约 C1）。
+// 因为 ID 只来自特化本身，注册顺序不影响 ID；ID 允许非连续、可空洞。
+template<typename T>
+inline void register_explicit_type() {
+    register_custom_type<T>(TypeID_t<T>::id);
+    registerSchemaClassName<T>();
+}
+
+// 生成物 generated/registry.gen.hpp 按契约 C2 写成：
+//   #define SP_GEN_TYPES(X__) X__(::game::Player, Player) X__(::game::Inventory, Inventory)
+//   #define SP_GEN_INIT(reg)  ::sp::detail::sp_gen_register(reg, SP_GEN_TYPES)
+// 列表里的第二个名字目前不参与注册：显式通道的类型不在 Xt_CustomType 内，
+// 没有 X_using_struct 生成的 sp 别名，类型只能用第一个参数（全限定名）。
+#define SP_GEN_REG_ONE(type__, name__) ::sp::register_explicit_type<type__>();
+
+namespace detail {
+    // 契约 C2 的生成物把列表宏名当参数传给 sp_gen_register，而宏名不做展开就只是标识符，
+    // 只能用同名的函数式宏消费它；替换体是单个函数调用，调用点残留的 ::sp::detail::
+    // 前缀正好落在 sp_gen_apply 上，因此宏展开后仍是合法表达式。
+    template<typename Fn>
+    inline void sp_gen_apply(SpRegistry* reg, Fn&& fn) {
+        _sp_registry_ptr() = reg;   // 注册语句通过 all_custom_creator_pfn() 取注册表
+        fn();
+    }
+}   // namespace detail
+#define sp_gen_register(reg__, X__) sp_gen_apply((reg__), [&]() { X__(SP_GEN_REG_ONE) })
 
 inline void _init_stream_punk_impl(SpRegistry* reg = nullptr) {
     _sp_registry_ptr() = reg;
@@ -1737,6 +1847,9 @@ inline void _init_stream_punk_impl(SpRegistry* reg = nullptr) {
     跨 DLL 场景：
         主程序创建 SpRegistry，各 DLL 的 INIT_StreamPunk(&reg) 传入同一个 reg 指针，
         所有模块的类型注册到同一个注册表中，避免多份副本。
+
+    显式 ID 通道（契约 C2）由生成物的 SP_GEN_INIT(&reg) 注册，须在函数内调用，
+    并与 INIT_StreamPunk 使用同一个注册表（SP_GEN_INIT 同样会设置当前注册表指针）。
 */
 #define INIT_StreamPunk(...) sp::_init_stream_punk_impl(__VA_ARGS__)
 

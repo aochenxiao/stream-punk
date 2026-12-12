@@ -30,6 +30,8 @@ inline RustMemberInfo rustU8StrInfo  { "String", "String::new()", "o.write_u8str
 inline RustMemberInfo rustU16StrInfo { "String", "String::new()", "o.write_u16string(&{{_}})", "i.read_u16string()" };
 inline RustMemberInfo rustU32StrInfo { "Vec<u32>", "Vec::new()", "o.write_u32string(&{{_}})", "i.read_u32string()" };
 
+template <typename T> inline RustMemberInfo getRustMemberInfo();
+
 template <typename T>
 constexpr auto buildRustMemberInfoArray() {
     using Extractor = type_sequence_extractor<T>;

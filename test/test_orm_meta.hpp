@@ -1,0 +1,24 @@
+#pragma once
+#include <doctest/doctest.h>
+#include <span>
+#include <sstream>
+#include <iostream>
+#include <string>
+#include <vector>
+#include <map>
+#include <set>
+#include <unordered_map>
+#include <unordered_set>
+#include <list>
+#include <deque>
+#include <forward_list>
+#include <array>
+#include <tuple>
+#include <memory>
+#include <optional>
+#include <variant>
+#include <type_traits>
+#include "test_data_types.hpp"
+#include "test_orm_data.hpp"
+#include "stream-punk/StreamPunkOrmMeta.hpp"
+using namespace sp;

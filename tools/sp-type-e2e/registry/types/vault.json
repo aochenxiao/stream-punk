@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "key": "vault",
+  "typeId": 1201,
+  "className": "Vault",
+  "aliases": [],
+  "status": "active",
+  "sourceFile": "include/Vault.hpp",
+  "currentVersion": 1,
+  "fields": [
+    { "name": "code", "type": "std::string", "defaultValue": "\"\"", "opaqueCpp": false },
+    { "name": "capacity", "type": "sp::i32", "defaultValue": "0", "opaqueCpp": false }
+  ]
+}

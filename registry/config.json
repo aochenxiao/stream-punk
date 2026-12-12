@@ -1,0 +1,6 @@
+{
+  "allocator": "local",
+  "generatedDir": ".test/generated",
+  "serviceUrl": "",
+  "typesDir": "registry/types"
+}

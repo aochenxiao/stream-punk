@@ -11,6 +11,7 @@
 */
 
 #include "spoi_generator.hpp"
+#include "spoi_accessor_table.hpp"
 #include <sstream>
 #include <iostream>
 
@@ -26,48 +27,6 @@ static std::string goFieldName(const std::string& name) {
         result[0] = result[0] - 'a' + 'A';
     }
     return result;
-}
-
-// =============================== Go 类型映射 ===============================
-
-static std::string goTypeName(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "uint8";
-    if (spTypeName == "u16") return "uint16";
-    if (spTypeName == "u32") return "uint32";
-    if (spTypeName == "u64") return "uint64";
-    if (spTypeName == "i8")  return "int8";
-    if (spTypeName == "i16") return "int16";
-    if (spTypeName == "i32") return "int32";
-    if (spTypeName == "i64") return "int64";
-    if (spTypeName == "f32") return "float32";
-    if (spTypeName == "f64") return "float64";
-    if (spTypeName == "ch")   return "uint8";   // char → byte
-    if (spTypeName == "ch8")  return "uint8";   // char8_t → byte
-    if (spTypeName == "ch16") return "uint16";  // char16_t
-    if (spTypeName == "ch32") return "uint32";  // char32_t
-    if (spTypeName == "string") return "string";
-    if (spTypeName == "bool") return "bool";
-    return "interface{}";
-}
-
-static std::string goTypeIdConst(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "TypeIdU8";
-    if (spTypeName == "u16") return "TypeIdU16";
-    if (spTypeName == "u32") return "TypeIdU32";
-    if (spTypeName == "u64") return "TypeIdU64";
-    if (spTypeName == "i8")  return "TypeIdI8";
-    if (spTypeName == "i16") return "TypeIdI16";
-    if (spTypeName == "i32") return "TypeIdI32";
-    if (spTypeName == "i64") return "TypeIdI64";
-    if (spTypeName == "f32") return "TypeIdF32";
-    if (spTypeName == "f64") return "TypeIdF64";
-    if (spTypeName == "ch")   return "TypeIdCh";
-    if (spTypeName == "ch8")  return "TypeIdCh8";
-    if (spTypeName == "ch16") return "TypeIdCh16";
-    if (spTypeName == "ch32") return "TypeIdCh32";
-    if (spTypeName == "string") return "TypeIdString";
-    if (spTypeName == "bool") return "TypeIdBool";
-    return "TypeIdCustom";
 }
 
 // =============================== 生成代码 ===============================
@@ -91,22 +50,7 @@ std::string generateGoAccessor(const std::vector<SpoiTypeInfo>& types) {
     ss << "// 基本类型 ID（与 C++ E_type 枚举值一致）\n";
     ss << "// ============================================================\n\n";
     ss << "const (\n";
-    ss << "\tTypeIdU8     uint32 = " << static_cast<uint32_t>(E_type::u8)     << "\n";
-    ss << "\tTypeIdU16    uint32 = " << static_cast<uint32_t>(E_type::u16)    << "\n";
-    ss << "\tTypeIdU32    uint32 = " << static_cast<uint32_t>(E_type::u32)    << "\n";
-    ss << "\tTypeIdU64    uint32 = " << static_cast<uint32_t>(E_type::u64)    << "\n";
-    ss << "\tTypeIdI8     uint32 = " << static_cast<uint32_t>(E_type::i8)     << "\n";
-    ss << "\tTypeIdI16    uint32 = " << static_cast<uint32_t>(E_type::i16)    << "\n";
-    ss << "\tTypeIdI32    uint32 = " << static_cast<uint32_t>(E_type::i32)    << "\n";
-    ss << "\tTypeIdI64    uint32 = " << static_cast<uint32_t>(E_type::i64)    << "\n";
-    ss << "\tTypeIdF32    uint32 = " << static_cast<uint32_t>(E_type::f32)    << "\n";
-    ss << "\tTypeIdF64    uint32 = " << static_cast<uint32_t>(E_type::f64)    << "\n";
-    ss << "\tTypeIdString uint32 = " << static_cast<uint32_t>(E_type::string) << "\n";
-    ss << "\tTypeIdBool   uint32 = " << static_cast<uint32_t>(E_type::bl)     << "\n";
-    ss << "\tTypeIdCh     uint32 = " << static_cast<uint32_t>(E_type::ch)     << "\n";
-    ss << "\tTypeIdCh8    uint32 = " << static_cast<uint32_t>(E_type::ch8)    << "\n";
-    ss << "\tTypeIdCh16   uint32 = " << static_cast<uint32_t>(E_type::ch16)   << "\n";
-    ss << "\tTypeIdCh32   uint32 = " << static_cast<uint32_t>(E_type::ch32)   << "\n";
+    spoiEmitAccessorTypeIds(ss, SpoiDialect::Go);
     ss << ")\n\n";
 
     // ── SpoiAccessor 接口 ──
@@ -198,7 +142,7 @@ std::string generateGoAccessor(const std::vector<SpoiTypeInfo>& types) {
         ss << "\tswitch idx {\n";
         for (auto& f : t.fields) {
             ss << "\tcase " << f.index << ":\n";
-            std::string goType = goTypeName(f.typeName);
+            std::string goType = spoiAccessorTypeName(SpoiDialect::Go, f.typeName);
             // 容器、指针、optional 类型：Go 结构体中存储为 interface{}，直接赋值
             if (f.isContainer || f.isPointer || f.isOptional || f.typeName == "custom") {
                 ss << "\t\to." << goFieldName(f.name) << " = val\n";

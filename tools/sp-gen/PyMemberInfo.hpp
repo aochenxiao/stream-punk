@@ -30,6 +30,8 @@ inline PyMemberInfo pyU8StrInfo { "str", "\"\"", "o.write_u8string({{_}})", "i.r
 inline PyMemberInfo pyU16StrInfo{ "str", "\"\"", "o.write_u16string({{_}})", "i.read_u16string()" };
 inline PyMemberInfo pyU32StrInfo{ "str", "\"\"", "o.write_u32string({{_}})", "i.read_u32string()" };
 
+template <typename T> inline PyMemberInfo getPyMemberInfo();
+
 template <typename T>
 constexpr auto buildPyMemberInfoArray() {
     using Extractor = type_sequence_extractor<T>;

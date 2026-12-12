@@ -15,6 +15,7 @@ package main
 import (
 	"encoding/binary"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 )
@@ -381,14 +382,108 @@ func (e *SpoiExecutor) getAccessor(obj interface{}) SpoiAccessor {
 
 // =============================== 写操作 ===============================
 
+// decodeRawForValue 按目标字段的 Go 类型解析裸 StreamPunk 值（不含 type_id 前缀）。
+// 与 C++ 执行器保持一致：SET/ADD/FILTER 的 operand 是被写字段的完整序列化值。
+// 旧版 Go Builder 曾额外写入 type_id 前缀，该格式已废弃，不再自动识别。
+func decodeRawForValue(data []byte, sample interface{}) (interface{}, bool) {
+	switch sample.(type) {
+	case uint8:
+		if len(data) >= 1 {
+			return data[0], true
+		}
+	case uint16:
+		if len(data) >= 2 {
+			return binary.LittleEndian.Uint16(data), true
+		}
+	case uint32:
+		if len(data) >= 4 {
+			return binary.LittleEndian.Uint32(data), true
+		}
+	case uint64:
+		if len(data) >= 8 {
+			return binary.LittleEndian.Uint64(data), true
+		}
+	case int8:
+		if len(data) >= 1 {
+			return int8(data[0]), true
+		}
+	case int16:
+		if len(data) >= 2 {
+			return int16(binary.LittleEndian.Uint16(data)), true
+		}
+	case int32:
+		if len(data) >= 4 {
+			return int32(binary.LittleEndian.Uint32(data)), true
+		}
+	case int64:
+		if len(data) >= 8 {
+			return int64(binary.LittleEndian.Uint64(data)), true
+		}
+	case int:
+		if len(data) >= 8 {
+			return int(int64(binary.LittleEndian.Uint64(data))), true
+		}
+		if len(data) >= 4 {
+			return int(int32(binary.LittleEndian.Uint32(data))), true
+		}
+	case uint:
+		if len(data) >= 8 {
+			return uint(binary.LittleEndian.Uint64(data)), true
+		}
+		if len(data) >= 4 {
+			return uint(binary.LittleEndian.Uint32(data)), true
+		}
+	case float32:
+		if len(data) >= 4 {
+			return math.Float32frombits(binary.LittleEndian.Uint32(data)), true
+		}
+	case float64:
+		if len(data) >= 8 {
+			return math.Float64frombits(binary.LittleEndian.Uint64(data)), true
+		}
+		if len(data) >= 4 {
+			// 兼容 f32 写入 f64 字段（跨类型 SET）
+			return float64(math.Float32frombits(binary.LittleEndian.Uint32(data))), true
+		}
+	case bool:
+		if len(data) >= 1 {
+			return data[0] != 0, true
+		}
+	case string:
+		// StreamPunk 字符串格式：[u32 长度][UTF-8 字节]
+		if len(data) >= 4 {
+			n := int(binary.LittleEndian.Uint32(data[:4]))
+			if n >= 0 && len(data) >= 4+n {
+				return string(data[4 : 4+n]), true
+			}
+		}
+	}
+	return nil, false
+}
+
 func (e *SpoiExecutor) opSet(root interface{}, path []int, operand []byte) {
-	value := DeserializeValue(operand)
-	e.navSet(root, path, value)
+	if len(path) == 0 {
+		return
+	}
+	target := root
+	for _, seg := range path[:len(path)-1] {
+		target = e.navStep(target, seg)
+	}
+	last := path[len(path)-1]
+	sample := e.navStep(target, last)
+	value, ok := decodeRawForValue(operand, sample)
+	if !ok {
+		return
+	}
+	e.setField(target, last, value)
 }
 
 func (e *SpoiExecutor) opAdd(root interface{}, path []int, operand []byte) {
-	delta := DeserializeValue(operand)
 	target := e.navigate(root, path)
+	delta, ok := decodeRawForValue(operand, target)
+	if !ok {
+		return
+	}
 
 	// 数值加法
 	switch dv := delta.(type) {
@@ -546,6 +641,33 @@ func (e *SpoiExecutor) opAdd(root interface{}, path []int, operand []byte) {
 		switch tv := target.(type) {
 		case float64:
 			e.navSet(root, path, tv+dv)
+			return
+		}
+	case int:
+		switch tv := target.(type) {
+		case int:
+			e.navSet(root, path, tv+dv)
+			return
+		case int32:
+			e.navSet(root, path, tv+int32(dv))
+			return
+		case int64:
+			e.navSet(root, path, tv+int64(dv))
+			return
+		case float64:
+			e.navSet(root, path, tv+float64(dv))
+			return
+		}
+	case uint:
+		switch tv := target.(type) {
+		case uint:
+			e.navSet(root, path, tv+dv)
+			return
+		case uint32:
+			e.navSet(root, path, tv+uint32(dv))
+			return
+		case uint64:
+			e.navSet(root, path, tv+uint64(dv))
 			return
 		}
 	case string:
@@ -957,8 +1079,8 @@ func (e *SpoiExecutor) opJoin() {
 // =============================== 比较匹配（访问器驱动） ===============================
 
 func (e *SpoiExecutor) matches(obj interface{}, _path []int, operand []byte) bool {
-	// operand 格式: memberIdx(u32) + cmpOp(u8) + value_len(varint) + [type_id(u32) + value_bytes]
-	if len(operand) < 9 {
+	// operand 格式: memberIdx(u32) + cmpOp(u8) + value_len(varint) + value_bytes
+	if len(operand) < 5 {
 		return true
 	}
 	memberIdx := int(binary.LittleEndian.Uint32(operand[:4]))
@@ -969,7 +1091,10 @@ func (e *SpoiExecutor) matches(obj interface{}, _path []int, operand []byte) boo
 	valueBytes := operand[offset:]
 
 	fieldValue := e.navStep(obj, memberIdx)
-	expected := DeserializeValue(valueBytes)
+	expected, ok := decodeRawForValue(valueBytes, fieldValue)
+	if !ok {
+		return false
+	}
 
 	return e.compare(cmpOp, fieldValue, expected)
 }

@@ -1,0 +1,484 @@
+# ============================================================
+# SPOI Accessor — Python 类型特化访问器（自动生成）
+# 由 sp-gen spoi-python-accessor 从 C++ 元数据生成
+# 替代反射机制（getattr/setattr），直接通过字段索引访问/设置值
+# ============================================================
+
+import struct
+from typing import Any, Dict
+
+# ============================================================
+# 基本类型 ID（与 C++ E_type 枚举值一致）
+# ============================================================
+
+class TypeId:
+    U8: int     = 26
+    U16: int    = 27
+    U32: int    = 28
+    U64: int    = 29
+    I8: int     = 30
+    I16: int    = 31
+    I32: int    = 32
+    I64: int    = 33
+    F32: int    = 34
+    F64: int    = 35
+    STRING: int = 9
+    BOOL: int   = 40
+    CUSTOM: int = 0
+
+# ============================================================
+# SpoiAccessor — 类型特化访问器基类
+# ============================================================
+
+class SpoiAccessor:
+    """类型特化访问器基类，子类通过 if/elif 跳转表实现 O(1) 字段访问"""
+
+    def field_count(self) -> int:
+        """返回字段数量"""
+        raise NotImplementedError
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        """通过索引读取字段值"""
+        raise NotImplementedError
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        """通过索引设置字段值"""
+        raise NotImplementedError
+
+# ============================================================
+# DeserializeValue — 通用值反序列化（基于 type_id 前缀）
+# 格式: [type_id(u32 LE) + value_bytes]
+# ============================================================
+
+def deserialize_value(data: bytes) -> Any:
+    """从 type_id 前缀格式的二进制数据反序列化值"""
+    if len(data) < 4:
+        return None
+    type_id = struct.unpack('<I', data[:4])[0]
+    value_bytes = data[4:]
+    if type_id == TypeId.U8:
+        if len(value_bytes) >= 1:
+            return value_bytes[0]
+        return 0
+    if type_id == TypeId.U16:
+        if len(value_bytes) >= 2:
+            return struct.unpack('<H', value_bytes)[0]
+        return 0
+    if type_id == TypeId.U32:
+        if len(value_bytes) >= 4:
+            return struct.unpack('<I', value_bytes)[0]
+        return 0
+    if type_id == TypeId.U64:
+        if len(value_bytes) >= 8:
+            return struct.unpack('<Q', value_bytes)[0]
+        return 0
+    if type_id == TypeId.I8:
+        if len(value_bytes) >= 1:
+            return struct.unpack('<b', value_bytes)[0]
+        return 0
+    if type_id == TypeId.I16:
+        if len(value_bytes) >= 2:
+            return struct.unpack('<h', value_bytes)[0]
+        return 0
+    if type_id == TypeId.I32:
+        if len(value_bytes) >= 4:
+            return struct.unpack('<i', value_bytes)[0]
+        return 0
+    if type_id == TypeId.I64:
+        if len(value_bytes) >= 8:
+            return struct.unpack('<q', value_bytes)[0]
+        return 0
+    if type_id == TypeId.F32:
+        if len(value_bytes) >= 4:
+            return struct.unpack('<f', value_bytes)[0]
+        return 0.0
+    if type_id == TypeId.F64:
+        if len(value_bytes) >= 8:
+            return struct.unpack('<d', value_bytes)[0]
+        return 0.0
+    if type_id == TypeId.STRING:
+        return value_bytes.decode('utf-8', errors='replace')
+    if type_id == TypeId.BOOL:
+        if len(value_bytes) >= 1:
+            return value_bytes[0] != 0
+        return False
+    return value_bytes
+
+# ============================================================
+# OrderItemAccessor
+# ============================================================
+
+class OrderItemAccessor(SpoiAccessor):
+    """OrderItem 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 3
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.menuId
+        elif idx == 1:
+            return obj.quantity
+        elif idx == 2:
+            return obj.note
+        else:
+            raise ValueError(f"invalid field index for OrderItem: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.menuId = val
+        elif idx == 1:
+            obj.quantity = val
+        elif idx == 2:
+            obj.note = val
+        else:
+            raise ValueError(f"invalid field index for OrderItem: {idx}")
+
+# ============================================================
+# OrderAccessor
+# ============================================================
+
+class OrderAccessor(SpoiAccessor):
+    """Order 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 6
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.id
+        elif idx == 1:
+            return obj.tableId
+        elif idx == 2:
+            return obj.items
+        elif idx == 3:
+            return obj.status
+        elif idx == 4:
+            return obj.totalPrice
+        elif idx == 5:
+            return obj.createTime
+        else:
+            raise ValueError(f"invalid field index for Order: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.id = val
+        elif idx == 1:
+            obj.tableId = val
+        elif idx == 2:
+            obj.items = val
+        elif idx == 3:
+            obj.status = val
+        elif idx == 4:
+            obj.totalPrice = val
+        elif idx == 5:
+            obj.createTime = val
+        else:
+            raise ValueError(f"invalid field index for Order: {idx}")
+
+# ============================================================
+# TableInfoAccessor
+# ============================================================
+
+class TableInfoAccessor(SpoiAccessor):
+    """TableInfo 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 5
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.id
+        elif idx == 1:
+            return obj.capacity
+        elif idx == 2:
+            return obj.status
+        elif idx == 3:
+            return obj.type
+        elif idx == 4:
+            return obj.name
+        else:
+            raise ValueError(f"invalid field index for TableInfo: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.id = val
+        elif idx == 1:
+            obj.capacity = val
+        elif idx == 2:
+            obj.status = val
+        elif idx == 3:
+            obj.type = val
+        elif idx == 4:
+            obj.name = val
+        else:
+            raise ValueError(f"invalid field index for TableInfo: {idx}")
+
+# ============================================================
+# MenuItemAccessor
+# ============================================================
+
+class MenuItemAccessor(SpoiAccessor):
+    """MenuItem 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 5
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.id
+        elif idx == 1:
+            return obj.name
+        elif idx == 2:
+            return obj.price
+        elif idx == 3:
+            return obj.category
+        elif idx == 4:
+            return obj.stock
+        else:
+            raise ValueError(f"invalid field index for MenuItem: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.id = val
+        elif idx == 1:
+            obj.name = val
+        elif idx == 2:
+            obj.price = val
+        elif idx == 3:
+            obj.category = val
+        elif idx == 4:
+            obj.stock = val
+        else:
+            raise ValueError(f"invalid field index for MenuItem: {idx}")
+
+# ============================================================
+# InventoryItemAccessor
+# ============================================================
+
+class InventoryItemAccessor(SpoiAccessor):
+    """InventoryItem 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 5
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.id
+        elif idx == 1:
+            return obj.name
+        elif idx == 2:
+            return obj.quantity
+        elif idx == 3:
+            return obj.unit
+        elif idx == 4:
+            return obj.minStock
+        else:
+            raise ValueError(f"invalid field index for InventoryItem: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.id = val
+        elif idx == 1:
+            obj.name = val
+        elif idx == 2:
+            obj.quantity = val
+        elif idx == 3:
+            obj.unit = val
+        elif idx == 4:
+            obj.minStock = val
+        else:
+            raise ValueError(f"invalid field index for InventoryItem: {idx}")
+
+# ============================================================
+# KitchenTaskAccessor
+# ============================================================
+
+class KitchenTaskAccessor(SpoiAccessor):
+    """KitchenTask 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 7
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.id
+        elif idx == 1:
+            return obj.orderId
+        elif idx == 2:
+            return obj.tableId
+        elif idx == 3:
+            return obj.menuId
+        elif idx == 4:
+            return obj.menuName
+        elif idx == 5:
+            return obj.quantity
+        elif idx == 6:
+            return obj.status
+        else:
+            raise ValueError(f"invalid field index for KitchenTask: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.id = val
+        elif idx == 1:
+            obj.orderId = val
+        elif idx == 2:
+            obj.tableId = val
+        elif idx == 3:
+            obj.menuId = val
+        elif idx == 4:
+            obj.menuName = val
+        elif idx == 5:
+            obj.quantity = val
+        elif idx == 6:
+            obj.status = val
+        else:
+            raise ValueError(f"invalid field index for KitchenTask: {idx}")
+
+# ============================================================
+# ServiceTaskAccessor
+# ============================================================
+
+class ServiceTaskAccessor(SpoiAccessor):
+    """ServiceTask 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 5
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.id
+        elif idx == 1:
+            return obj.tableId
+        elif idx == 2:
+            return obj.tableName
+        elif idx == 3:
+            return obj.type
+        elif idx == 4:
+            return obj.status
+        else:
+            raise ValueError(f"invalid field index for ServiceTask: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.id = val
+        elif idx == 1:
+            obj.tableId = val
+        elif idx == 2:
+            obj.tableName = val
+        elif idx == 3:
+            obj.type = val
+        elif idx == 4:
+            obj.status = val
+        else:
+            raise ValueError(f"invalid field index for ServiceTask: {idx}")
+
+# ============================================================
+# RestaurantStateAccessor
+# ============================================================
+
+class RestaurantStateAccessor(SpoiAccessor):
+    """RestaurantState 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 8
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.tables
+        elif idx == 1:
+            return obj.menu
+        elif idx == 2:
+            return obj.orders
+        elif idx == 3:
+            return obj.inventory
+        elif idx == 4:
+            return obj.kitchenTasks
+        elif idx == 5:
+            return obj.serviceTasks
+        elif idx == 6:
+            return obj.revenue
+        elif idx == 7:
+            return obj.notification
+        else:
+            raise ValueError(f"invalid field index for RestaurantState: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.tables = val
+        elif idx == 1:
+            obj.menu = val
+        elif idx == 2:
+            obj.orders = val
+        elif idx == 3:
+            obj.inventory = val
+        elif idx == 4:
+            obj.kitchenTasks = val
+        elif idx == 5:
+            obj.serviceTasks = val
+        elif idx == 6:
+            obj.revenue = val
+        elif idx == 7:
+            obj.notification = val
+        else:
+            raise ValueError(f"invalid field index for RestaurantState: {idx}")
+
+# ============================================================
+# ActionRequestAccessor
+# ============================================================
+
+class ActionRequestAccessor(SpoiAccessor):
+    """ActionRequest 类型特化访问器"""
+
+    def field_count(self) -> int:
+        return 6
+
+    def get_field(self, obj: Any, idx: int) -> Any:
+        if idx == 0:
+            return obj.actionType
+        elif idx == 1:
+            return obj.targetId
+        elif idx == 2:
+            return obj.param1
+        elif idx == 3:
+            return obj.param2
+        elif idx == 4:
+            return obj.items
+        elif idx == 5:
+            return obj.note
+        else:
+            raise ValueError(f"invalid field index for ActionRequest: {idx}")
+
+    def set_field(self, obj: Any, idx: int, val: Any) -> None:
+        if idx == 0:
+            obj.actionType = val
+        elif idx == 1:
+            obj.targetId = val
+        elif idx == 2:
+            obj.param1 = val
+        elif idx == 3:
+            obj.param2 = val
+        elif idx == 4:
+            obj.items = val
+        elif idx == 5:
+            obj.note = val
+        else:
+            raise ValueError(f"invalid field index for ActionRequest: {idx}")
+
+# ============================================================
+# SpoiAccessorRegistry — 静态类型注册表
+# 替代运行时 Dict[str, List[str]]（反射版本）
+# ============================================================
+
+SpoiAccessorRegistry: Dict[str, SpoiAccessor] = {
+    "OrderItem": OrderItemAccessor(),
+    "Order": OrderAccessor(),
+    "TableInfo": TableInfoAccessor(),
+    "MenuItem": MenuItemAccessor(),
+    "InventoryItem": InventoryItemAccessor(),
+    "KitchenTask": KitchenTaskAccessor(),
+    "ServiceTask": ServiceTaskAccessor(),
+    "RestaurantState": RestaurantStateAccessor(),
+    "ActionRequest": ActionRequestAccessor(),
+}

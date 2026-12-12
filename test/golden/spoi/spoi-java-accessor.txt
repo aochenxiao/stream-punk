@@ -1,0 +1,394 @@
+// ============================================================
+// SPOI Accessor — Java 类型特化访问器（自动生成）
+// 由 sp-gen spoi-java-accessor 从 C++ 元数据生成
+// 替代反射机制，直接通过字段索引访问/设置值
+// ============================================================
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+// ============================================================
+// 基本类型 ID（与 C++ E_type 枚举值一致）
+// ============================================================
+
+class TypeId {
+    public static final long U8     = 26L;
+    public static final long U16    = 27L;
+    public static final long U32    = 28L;
+    public static final long U64    = 29L;
+    public static final long I8     = 30L;
+    public static final long I16    = 31L;
+    public static final long I32    = 32L;
+    public static final long I64    = 33L;
+    public static final long F32    = 34L;
+    public static final long F64    = 35L;
+    public static final long STRING = 9L;
+    public static final long BOOL   = 40L;
+}
+
+// ============================================================
+// SpoiAccessor — 类型特化访问器接口
+// ============================================================
+
+interface SpoiAccessor {
+    int fieldCount();
+    Object getField(Object obj, int idx);
+    void setField(Object obj, int idx, Object val);
+}
+
+// ============================================================
+// DeserializeValue — 通用值反序列化（基于 type_id 前缀）
+// 格式: [type_id(u32 LE) + value_bytes]
+// ============================================================
+
+class SpoiDeserializer {
+    static Object deserializeValue(byte[] data) {
+        if (data == null || data.length < 4) return null;
+        long typeId = Integer.toUnsignedLong(
+            ByteBuffer.wrap(data, 0, 4).order(ByteOrder.LITTLE_ENDIAN).getInt());
+        byte[] valueBytes = Arrays.copyOfRange(data, 4, data.length);
+        if (typeId == TypeId.U8)   return valueBytes.length > 0 ? (valueBytes[0] & 0xFF) : 0;
+        if (typeId == TypeId.U16)  return valueBytes.length >= 2 ? (int)(ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).getShort() & 0xFFFF) : 0;
+        if (typeId == TypeId.U32)  return valueBytes.length >= 4 ? Integer.toUnsignedLong(ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).getInt()) : 0L;
+        if (typeId == TypeId.U64)  return valueBytes.length >= 8 ? ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).getLong() : 0L;
+        if (typeId == TypeId.I8)   return valueBytes.length > 0 ? valueBytes[0] : (byte)0;
+        if (typeId == TypeId.I16)  return valueBytes.length >= 2 ? ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).getShort() : (short)0;
+        if (typeId == TypeId.I32)  return valueBytes.length >= 4 ? ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).getInt() : 0;
+        if (typeId == TypeId.I64)  return valueBytes.length >= 8 ? ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).getLong() : 0L;
+        if (typeId == TypeId.F32)  return valueBytes.length >= 4 ? ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).getFloat() : 0.0f;
+        if (typeId == TypeId.F64)  return valueBytes.length >= 8 ? ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).getDouble() : 0.0;
+        if (typeId == TypeId.STRING) return new String(valueBytes, StandardCharsets.UTF_8);
+        if (typeId == TypeId.BOOL) return valueBytes.length > 0 ? (valueBytes[0] != 0) : false;
+        return valueBytes;
+    }
+}
+
+// ============================================================
+// OrderItemAccessor
+// ============================================================
+
+class OrderItemAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 3; }
+
+    public Object getField(Object obj, int idx) {
+        OrderItem o = (OrderItem) obj;
+        switch (idx) {
+            case 0: return Integer.valueOf(o.menuId);
+            case 1: return Integer.valueOf(o.quantity);
+            case 2: return o.note;
+            default: throw new IllegalArgumentException("invalid field index for OrderItem: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        OrderItem o = (OrderItem) obj;
+        switch (idx) {
+            case 0: o.menuId = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 1: o.quantity = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 2: o.note = val != null ? val.toString() : ""; break;
+            default: throw new IllegalArgumentException("invalid field index for OrderItem: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// OrderAccessor
+// ============================================================
+
+class OrderAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 6; }
+
+    public Object getField(Object obj, int idx) {
+        Order o = (Order) obj;
+        switch (idx) {
+            case 0: return Integer.valueOf(o.id);
+            case 1: return Integer.valueOf(o.tableId);
+            case 2: return o.items;
+            case 3: return Integer.valueOf(o.status);
+            case 4: return Double.valueOf(o.totalPrice);
+            case 5: return o.createTime;
+            default: throw new IllegalArgumentException("invalid field index for Order: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        Order o = (Order) obj;
+        switch (idx) {
+            case 0: o.id = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 1: o.tableId = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 2: o.items = val; break;
+            case 3: o.status = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 4: o.totalPrice = val instanceof Number ? ((Number)val).doubleValue() : 0.0; break;
+            case 5: o.createTime = val != null ? val.toString() : ""; break;
+            default: throw new IllegalArgumentException("invalid field index for Order: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// TableInfoAccessor
+// ============================================================
+
+class TableInfoAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 5; }
+
+    public Object getField(Object obj, int idx) {
+        TableInfo o = (TableInfo) obj;
+        switch (idx) {
+            case 0: return Integer.valueOf(o.id);
+            case 1: return Integer.valueOf(o.capacity);
+            case 2: return Integer.valueOf(o.status);
+            case 3: return Integer.valueOf(o.type);
+            case 4: return o.name;
+            default: throw new IllegalArgumentException("invalid field index for TableInfo: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        TableInfo o = (TableInfo) obj;
+        switch (idx) {
+            case 0: o.id = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 1: o.capacity = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 2: o.status = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 3: o.type = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 4: o.name = val != null ? val.toString() : ""; break;
+            default: throw new IllegalArgumentException("invalid field index for TableInfo: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// MenuItemAccessor
+// ============================================================
+
+class MenuItemAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 5; }
+
+    public Object getField(Object obj, int idx) {
+        MenuItem o = (MenuItem) obj;
+        switch (idx) {
+            case 0: return Integer.valueOf(o.id);
+            case 1: return o.name;
+            case 2: return Double.valueOf(o.price);
+            case 3: return o.category;
+            case 4: return Integer.valueOf(o.stock);
+            default: throw new IllegalArgumentException("invalid field index for MenuItem: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        MenuItem o = (MenuItem) obj;
+        switch (idx) {
+            case 0: o.id = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 1: o.name = val != null ? val.toString() : ""; break;
+            case 2: o.price = val instanceof Number ? ((Number)val).doubleValue() : 0.0; break;
+            case 3: o.category = val != null ? val.toString() : ""; break;
+            case 4: o.stock = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            default: throw new IllegalArgumentException("invalid field index for MenuItem: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// InventoryItemAccessor
+// ============================================================
+
+class InventoryItemAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 5; }
+
+    public Object getField(Object obj, int idx) {
+        InventoryItem o = (InventoryItem) obj;
+        switch (idx) {
+            case 0: return Integer.valueOf(o.id);
+            case 1: return o.name;
+            case 2: return Integer.valueOf(o.quantity);
+            case 3: return o.unit;
+            case 4: return Integer.valueOf(o.minStock);
+            default: throw new IllegalArgumentException("invalid field index for InventoryItem: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        InventoryItem o = (InventoryItem) obj;
+        switch (idx) {
+            case 0: o.id = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 1: o.name = val != null ? val.toString() : ""; break;
+            case 2: o.quantity = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 3: o.unit = val != null ? val.toString() : ""; break;
+            case 4: o.minStock = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            default: throw new IllegalArgumentException("invalid field index for InventoryItem: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// KitchenTaskAccessor
+// ============================================================
+
+class KitchenTaskAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 7; }
+
+    public Object getField(Object obj, int idx) {
+        KitchenTask o = (KitchenTask) obj;
+        switch (idx) {
+            case 0: return Integer.valueOf(o.id);
+            case 1: return Integer.valueOf(o.orderId);
+            case 2: return Integer.valueOf(o.tableId);
+            case 3: return Integer.valueOf(o.menuId);
+            case 4: return o.menuName;
+            case 5: return Integer.valueOf(o.quantity);
+            case 6: return Integer.valueOf(o.status);
+            default: throw new IllegalArgumentException("invalid field index for KitchenTask: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        KitchenTask o = (KitchenTask) obj;
+        switch (idx) {
+            case 0: o.id = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 1: o.orderId = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 2: o.tableId = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 3: o.menuId = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 4: o.menuName = val != null ? val.toString() : ""; break;
+            case 5: o.quantity = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 6: o.status = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            default: throw new IllegalArgumentException("invalid field index for KitchenTask: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// ServiceTaskAccessor
+// ============================================================
+
+class ServiceTaskAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 5; }
+
+    public Object getField(Object obj, int idx) {
+        ServiceTask o = (ServiceTask) obj;
+        switch (idx) {
+            case 0: return Integer.valueOf(o.id);
+            case 1: return Integer.valueOf(o.tableId);
+            case 2: return o.tableName;
+            case 3: return Integer.valueOf(o.type);
+            case 4: return Integer.valueOf(o.status);
+            default: throw new IllegalArgumentException("invalid field index for ServiceTask: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        ServiceTask o = (ServiceTask) obj;
+        switch (idx) {
+            case 0: o.id = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 1: o.tableId = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 2: o.tableName = val != null ? val.toString() : ""; break;
+            case 3: o.type = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 4: o.status = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            default: throw new IllegalArgumentException("invalid field index for ServiceTask: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// RestaurantStateAccessor
+// ============================================================
+
+class RestaurantStateAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 8; }
+
+    public Object getField(Object obj, int idx) {
+        RestaurantState o = (RestaurantState) obj;
+        switch (idx) {
+            case 0: return o.tables;
+            case 1: return o.menu;
+            case 2: return o.orders;
+            case 3: return o.inventory;
+            case 4: return o.kitchenTasks;
+            case 5: return o.serviceTasks;
+            case 6: return Double.valueOf(o.revenue);
+            case 7: return o.notification;
+            default: throw new IllegalArgumentException("invalid field index for RestaurantState: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        RestaurantState o = (RestaurantState) obj;
+        switch (idx) {
+            case 0: o.tables = val; break;
+            case 1: o.menu = val; break;
+            case 2: o.orders = val; break;
+            case 3: o.inventory = val; break;
+            case 4: o.kitchenTasks = val; break;
+            case 5: o.serviceTasks = val; break;
+            case 6: o.revenue = val instanceof Number ? ((Number)val).doubleValue() : 0.0; break;
+            case 7: o.notification = val != null ? val.toString() : ""; break;
+            default: throw new IllegalArgumentException("invalid field index for RestaurantState: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// ActionRequestAccessor
+// ============================================================
+
+class ActionRequestAccessor implements SpoiAccessor {
+
+    public int fieldCount() { return 6; }
+
+    public Object getField(Object obj, int idx) {
+        ActionRequest o = (ActionRequest) obj;
+        switch (idx) {
+            case 0: return Integer.valueOf(o.actionType);
+            case 1: return Integer.valueOf(o.targetId);
+            case 2: return Integer.valueOf(o.param1);
+            case 3: return Integer.valueOf(o.param2);
+            case 4: return o.items;
+            case 5: return o.note;
+            default: throw new IllegalArgumentException("invalid field index for ActionRequest: " + idx);
+        }
+    }
+
+    public void setField(Object obj, int idx, Object val) {
+        ActionRequest o = (ActionRequest) obj;
+        switch (idx) {
+            case 0: o.actionType = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 1: o.targetId = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 2: o.param1 = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 3: o.param2 = val instanceof Number ? ((Number)val).intValue() : 0; break;
+            case 4: o.items = val; break;
+            case 5: o.note = val != null ? val.toString() : ""; break;
+            default: throw new IllegalArgumentException("invalid field index for ActionRequest: " + idx);
+        }
+    }
+}
+
+// ============================================================
+// SpoiAccessorRegistry — 静态类型注册表
+// 替代运行时 Map<String, List<String>>（反射版本）
+// ============================================================
+
+class SpoiAccessorRegistry {
+    static final Map<String, SpoiAccessor> registry = new HashMap<>();
+    static {
+        registry.put("OrderItem", new OrderItemAccessor());
+        registry.put("Order", new OrderAccessor());
+        registry.put("TableInfo", new TableInfoAccessor());
+        registry.put("MenuItem", new MenuItemAccessor());
+        registry.put("InventoryItem", new InventoryItemAccessor());
+        registry.put("KitchenTask", new KitchenTaskAccessor());
+        registry.put("ServiceTask", new ServiceTaskAccessor());
+        registry.put("RestaurantState", new RestaurantStateAccessor());
+        registry.put("ActionRequest", new ActionRequestAccessor());
+    }
+    static SpoiAccessor get(String typeName) { return registry.get(typeName); }
+}

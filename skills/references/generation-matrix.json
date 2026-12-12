@@ -1,0 +1,655 @@
+{
+  "matrix_version": "1.0.0",
+  "source_revision": "be5bb6de0cea5c1432c52fb4bc48836236b87092",
+  "generated_at": "2026-12-05T12:26:10Z",
+  "target_source": {
+    "method": "cli_help",
+    "command": "sp-gen --help",
+    "raw_output_path": "artifacts/build/sp-gen-help.txt",
+    "count": 26
+  },
+  "coverage_contract": {
+    "targets_total": 26,
+    "targets_documented": 26,
+    "undocumented": [],
+    "options_total": 6,
+    "options_documented": 6,
+    "undocumented_options": []
+  },
+  "targets": [
+    {
+      "name": "ts",
+      "description": "Generate TypeScript code (v2, default)",
+      "language": "typescript",
+      "role": "data",
+      "status": "UNVERIFIED",
+      "input_dependency": "none",
+      "reflects_user_types": false,
+      "output_extension": ".ts",
+      "output_is_directory": false,
+      "output_bytes_reference": 43801,
+      "runtime_embedding": "embedded",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t ts -p <out>",
+        "observed": "exit=0, bytes=43801, stderr_first=(none)",
+        "report_path": "artifacts/tests/ts-js-smoke-results.md",
+        "sha256": "a4e8e95c73b98793d0aa20bca70ab187e490c63ec8e258aa3ca4018ec9f8ed14"
+      },
+      "version_notes": "产物含 100 个 TS 语法错误（`E_StreamPunkType.sp::X` 命名空间限定），无法通过 tsc",
+      "known_defects": [
+        "RISK-008"
+      ]
+    },
+    {
+      "name": "ts-meta",
+      "description": "Generate TypeScript code from metadata",
+      "language": "typescript",
+      "role": "data",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".ts",
+      "output_is_directory": false,
+      "output_bytes_reference": 23213,
+      "runtime_embedding": "separate_file",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t ts-meta -p <out> -m <meta>",
+        "observed": "exit=0, bytes=23213, stderr_first=(none)",
+        "report_path": "artifacts/tests/ts-js-smoke-results.md",
+        "sha256": "2b279d8d6606bb4358f2d57a9fb6878b7ee3155a8949d58df2ede584aee4859e"
+      },
+      "version_notes": "产物重复输出 `export class Base`，需删第二处才能通过 tsc（RISK-012）",
+      "known_defects": [
+        "RISK-012",
+        "RISK-013"
+      ]
+    },
+    {
+      "name": "py",
+      "description": "Generate Python code",
+      "language": "python",
+      "role": "data",
+      "status": "VERIFIED",
+      "input_dependency": "none",
+      "reflects_user_types": false,
+      "output_extension": ".py",
+      "output_is_directory": false,
+      "output_bytes_reference": 43410,
+      "runtime_embedding": "embedded",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t py -p <out>",
+        "observed": "exit=0, bytes=43410, stderr_first=(none)",
+        "report_path": "artifacts/tests/python-go-smoke-results.md",
+        "sha256": "6ab4a1e0b3273dc1332abaffe033b9a968a9d5810615ca29df34fefc30750786"
+      }
+    },
+    {
+      "name": "py-meta",
+      "description": "Generate Python code from metadata",
+      "language": "python",
+      "role": "data",
+      "status": "BLOCKED",
+      "input_dependency": "metadata_and_runtime",
+      "reflects_user_types": "UNKNOWN",
+      "output_extension": ".py",
+      "output_is_directory": false,
+      "output_bytes_reference": "UNVERIFIED",
+      "runtime_embedding": "separate_file",
+      "evidence": {
+        "grade": "UNVERIFIED",
+        "command": "sp-gen -t py-meta -p <out> -m <meta>",
+        "observed": "exit=1, bytes=0, stderr_first=Warning: Could not open stream-punk.py",
+        "report_path": "artifacts/tests/python-go-smoke-results.md"
+      },
+      "version_notes": "必须先把 `runtimes/py/stream-punk.py` 复制到 CWD（`python_generator.cpp:115` 硬编码 CWD 相对路径）",
+      "known_defects": [
+        "RISK-005"
+      ]
+    },
+    {
+      "name": "java",
+      "description": "Generate Java code",
+      "language": "java",
+      "role": "data",
+      "status": "VERIFIED",
+      "input_dependency": "none",
+      "reflects_user_types": false,
+      "output_extension": ".java",
+      "output_is_directory": false,
+      "output_bytes_reference": 48833,
+      "runtime_embedding": "embedded",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t java -p <out>",
+        "observed": "exit=0, bytes=48833, stderr_first=(none)",
+        "report_path": "artifacts/tests/jvm-rust-smoke-results.md",
+        "sha256": "b653c436fa9af090caeae4cd0560a7b85976877aa1d3a62708d65aa220bca156"
+      },
+      "version_notes": "javac 必须加 `-encoding UTF-8`（中文注释 + 系统 GBK 默认编码会失败）"
+    },
+    {
+      "name": "java-meta",
+      "description": "Generate Java code from metadata",
+      "language": "java",
+      "role": "data",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".java",
+      "output_is_directory": false,
+      "output_bytes_reference": 23459,
+      "runtime_embedding": "separate_file",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t java-meta -p <out> -m <meta>",
+        "observed": "exit=0, bytes=23459, stderr_first=(none)",
+        "report_path": "artifacts/tests/jvm-rust-smoke-results.md",
+        "sha256": "166a4fd4b2888651234f673567aa257fbf255f52269d7f05e8de235f336bcbc0"
+      },
+      "version_notes": "同上，javac 需 `-encoding UTF-8`"
+    },
+    {
+      "name": "go-meta",
+      "description": "Generate Go code from metadata",
+      "language": "go",
+      "role": "data",
+      "status": "BLOCKED",
+      "input_dependency": "metadata_and_runtime",
+      "reflects_user_types": "UNKNOWN",
+      "output_extension": ".go",
+      "output_is_directory": false,
+      "output_bytes_reference": "UNVERIFIED",
+      "runtime_embedding": "separate_file",
+      "evidence": {
+        "grade": "UNVERIFIED",
+        "command": "sp-gen -t go-meta -p <out> -m <meta>",
+        "observed": "exit=4294967295, bytes=0, stderr_first=Warning: Could not open stream-punk.go at D:/build/worktrees/project-s",
+        "report_path": "artifacts/tests/python-go-smoke-results.md"
+      },
+      "version_notes": "runtime 定位缺陷：`go_generator.cpp:104-105` 用 `__FILE__` 找 `tools/sp-gen/stream-punk.go`（该文件从不存在）",
+      "known_defects": [
+        "RISK-005"
+      ]
+    },
+    {
+      "name": "rust-meta",
+      "description": "Generate Rust code from metadata",
+      "language": "rust",
+      "role": "data",
+      "status": "BLOCKED",
+      "input_dependency": "metadata_and_runtime",
+      "reflects_user_types": "UNKNOWN",
+      "output_extension": ".rs",
+      "output_is_directory": false,
+      "output_bytes_reference": "UNVERIFIED",
+      "runtime_embedding": "separate_file",
+      "evidence": {
+        "grade": "UNVERIFIED",
+        "command": "sp-gen -t rust-meta -p <out> -m <meta>",
+        "observed": "exit=4294967295, bytes=0, stderr_first=Warning: Could not open stream-punk.rs at D:/build/worktrees/project-s",
+        "report_path": "artifacts/tests/jvm-rust-smoke-results.md"
+      },
+      "version_notes": "runtime 定位缺陷：`rust_generator.cpp:22-23` 用 `__FILE__` 找 `tools/sp-gen/stream-punk.rs`（少跳两层）",
+      "known_defects": [
+        "RISK-005"
+      ]
+    },
+    {
+      "name": "kotlin-meta",
+      "description": "Generate Kotlin code from metadata",
+      "language": "kotlin",
+      "role": "data",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_and_runtime",
+      "reflects_user_types": true,
+      "output_extension": "UNKNOWN",
+      "output_is_directory": true,
+      "output_bytes_reference": 11087,
+      "runtime_embedding": "embedded",
+      "evidence": {
+        "grade": "UNVERIFIED",
+        "command": "sp-gen -t kotlin-meta -p <out> -m <meta>",
+        "observed": "exit=1, bytes=0, stderr_first=[Kotlin Meta] Warning: stream-punk.kt not found, runtime code not incl",
+        "report_path": "artifacts/tests/jvm-rust-smoke-results.md"
+      },
+      "version_notes": "`-p` 传**目录**（唯一如此的目标）。必须先把 `runtimes/kotlin/stream-punk.kt` 复制到执行 sp-gen 的 **CWD**；产物已内嵌 runtime，只编译单文件，勿再把 runtime 当源文件一起编译（否则 `redeclaration: SpRef`）",
+      "known_defects": [
+        "RISK-015"
+      ]
+    },
+    {
+      "name": "spoi-py",
+      "description": "Generate Python SPOI query/update builder",
+      "language": "python",
+      "role": "spoi_builder",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".py",
+      "output_is_directory": false,
+      "output_bytes_reference": 13603,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-py -p <out> -m <meta>",
+        "observed": "exit=0, bytes=13603, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "079aa5a14cc62809c1eba257f55afa82ad082a2bb907614bd73e5f3212308a65"
+      }
+    },
+    {
+      "name": "spoi-ts",
+      "description": "Generate TypeScript SPOI query/update builder",
+      "language": "typescript",
+      "role": "spoi_builder",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".ts",
+      "output_is_directory": false,
+      "output_bytes_reference": 12960,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-ts -p <out> -m <meta>",
+        "observed": "exit=0, bytes=12960, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "07a10fca0586eb7582f6d23b2b88c7f5294646f60485e104dc7f39836d2fc230"
+      }
+    },
+    {
+      "name": "spoi-go",
+      "description": "Generate Go SPOI query/update builder",
+      "language": "go",
+      "role": "spoi_builder",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".go",
+      "output_is_directory": false,
+      "output_bytes_reference": 13357,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-go -p <out> -m <meta>",
+        "observed": "exit=0, bytes=13357, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "9e22e3cc658c779bc60acd4c704a525cc2ac4c5a8eaed92063bd7b9194fccaf7"
+      }
+    },
+    {
+      "name": "spoi-rust",
+      "description": "Generate Rust SPOI query/update builder",
+      "language": "rust",
+      "role": "spoi_builder",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".rs",
+      "output_is_directory": false,
+      "output_bytes_reference": 13698,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-rust -p <out> -m <meta>",
+        "observed": "exit=0, bytes=13698, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "e878d471694d60f0a531550c90faa86ff035abda020eb8522a0305054155e23f"
+      }
+    },
+    {
+      "name": "spoi-js",
+      "description": "Generate JavaScript SPOI query/update builder",
+      "language": "javascript",
+      "role": "spoi_builder",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".js",
+      "output_is_directory": false,
+      "output_bytes_reference": 11970,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-js -p <out> -m <meta>",
+        "observed": "exit=0, bytes=11970, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "31300d78764ad88a4cf9007066e713db1c4c7b30240937c68fcc3ddb4c174769"
+      }
+    },
+    {
+      "name": "spoi-java",
+      "description": "Generate Java SPOI query/update builder",
+      "language": "java",
+      "role": "spoi_builder",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".java",
+      "output_is_directory": false,
+      "output_bytes_reference": 18532,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-java -p <out> -m <meta>",
+        "observed": "exit=0, bytes=18532, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "1930189654e49bba83aeb66d4f5989079687ee319c47ad8400733631f548e23d"
+      }
+    },
+    {
+      "name": "spoi-kotlin",
+      "description": "Generate Kotlin SPOI query/update builder",
+      "language": "kotlin",
+      "role": "spoi_builder",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".kt",
+      "output_is_directory": false,
+      "output_bytes_reference": 14074,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-kotlin -p <out> -m <meta>",
+        "observed": "exit=0, bytes=14074, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "d5d4e476dcb726f2e3006a11c4047f658713effd7decdd79e0b3af5b3877a508"
+      }
+    },
+    {
+      "name": "spoi-py-exec",
+      "description": "Generate Python SPOI executor type registry",
+      "language": "python",
+      "role": "spoi_executor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".py",
+      "output_is_directory": false,
+      "output_bytes_reference": 1085,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-py-exec -p <out> -m <meta>",
+        "observed": "exit=0, bytes=1085, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "6c0aaa0e9d4a282a5a4dcd3fcdce3fe7d26b431b098a623a18885c28974936ba"
+      }
+    },
+    {
+      "name": "spoi-ts-exec",
+      "description": "Generate TypeScript SPOI executor type registry",
+      "language": "typescript",
+      "role": "spoi_executor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".ts",
+      "output_is_directory": false,
+      "output_bytes_reference": 1128,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-ts-exec -p <out> -m <meta>",
+        "observed": "exit=0, bytes=1128, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "67ca1464e22d365cbf017195b7f2d3a049f93bf1aee4861d9e127687a194cf0c"
+      }
+    },
+    {
+      "name": "spoi-js-exec",
+      "description": "Generate JavaScript SPOI executor type registry",
+      "language": "javascript",
+      "role": "spoi_executor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".js",
+      "output_is_directory": false,
+      "output_bytes_reference": 1196,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-js-exec -p <out> -m <meta>",
+        "observed": "exit=0, bytes=1196, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "5d8d65bfb68b85364bf8db70b1ed4809098c5d1b843dee19dc7ff64ff4969ae4"
+      }
+    },
+    {
+      "name": "spoi-go-accessor",
+      "description": "Generate Go SPOI type-specialized accessor",
+      "language": "go",
+      "role": "spoi_accessor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".go",
+      "output_is_directory": false,
+      "output_bytes_reference": 13279,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-go-accessor -p <out> -m <meta>",
+        "observed": "exit=0, bytes=13279, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "3f072182661c69930b4d8f41f5666253cc7043d8190deb1bed32937e43f3b0f1"
+      }
+    },
+    {
+      "name": "spoi-java-accessor",
+      "description": "Generate Java SPOI type-specialized accessor",
+      "language": "java",
+      "role": "spoi_accessor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".java",
+      "output_is_directory": false,
+      "output_bytes_reference": 18023,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-java-accessor -p <out> -m <meta>",
+        "observed": "exit=0, bytes=18023, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "05eeff5a79bf3af29167dfaa3d711f9504d084071a73157eb432839c546f382e"
+      }
+    },
+    {
+      "name": "spoi-kotlin-accessor",
+      "description": "Generate Kotlin SPOI type-specialized accessor",
+      "language": "kotlin",
+      "role": "spoi_accessor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".kt",
+      "output_is_directory": false,
+      "output_bytes_reference": 14919,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-kotlin-accessor -p <out> -m <meta>",
+        "observed": "exit=0, bytes=14919, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "c6dd0076fe7617cdb457eacc717bdbf6db1609e2bd4b6c3b7d00a3796119d5a9"
+      }
+    },
+    {
+      "name": "spoi-py-accessor",
+      "description": "Generate Python SPOI type-specialized accessor",
+      "language": "python",
+      "role": "spoi_accessor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".py",
+      "output_is_directory": false,
+      "output_bytes_reference": 15165,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-py-accessor -p <out> -m <meta>",
+        "observed": "exit=0, bytes=15165, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "b055bf8d07bbe0da32c6b36295efcd400c87cc8dea3168cbf7a0cfde60a47f71"
+      }
+    },
+    {
+      "name": "spoi-ts-accessor",
+      "description": "Generate TypeScript SPOI type-specialized accessor",
+      "language": "typescript",
+      "role": "spoi_accessor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".ts",
+      "output_is_directory": false,
+      "output_bytes_reference": 20785,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-ts-accessor -p <out> -m <meta>",
+        "observed": "exit=0, bytes=20785, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "d1f08d1b44f43de24ffb4d1def4130e717ed357ba3ef0abd4908450ebc930505"
+      }
+    },
+    {
+      "name": "spoi-js-accessor",
+      "description": "Generate JavaScript SPOI type-specialized accessor",
+      "language": "javascript",
+      "role": "spoi_accessor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".js",
+      "output_is_directory": false,
+      "output_bytes_reference": 14619,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-js-accessor -p <out> -m <meta>",
+        "observed": "exit=0, bytes=14619, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "12d644f38f0466be8dbd567620fc4582fdbf38a85054588d4485c428bf0114e6"
+      }
+    },
+    {
+      "name": "spoi-rust-accessor",
+      "description": "Generate Rust SPOI type-specialized accessor",
+      "language": "rust",
+      "role": "spoi_accessor",
+      "status": "VERIFIED",
+      "input_dependency": "metadata_required",
+      "reflects_user_types": true,
+      "output_extension": ".rs",
+      "output_is_directory": false,
+      "output_bytes_reference": 22313,
+      "runtime_embedding": "not_applicable",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen -t spoi-rust-accessor -p <out> -m <meta>",
+        "observed": "exit=0, bytes=22313, stderr_first=(none)",
+        "report_path": "artifacts/tests/spoi-smoke-results.md",
+        "sha256": "fb606c1043853cf3d22930b85fb6f1c68862131412d8d5b100a9a5e752a23e85"
+      }
+    }
+  ],
+  "options": [
+    {
+      "names": [
+        "--help",
+        "-h"
+      ],
+      "takes_argument": false,
+      "status": "VERIFIED",
+      "effect": "打印帮助",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen --help",
+        "observed": "存在于 --help 输出；打印帮助",
+        "report_path": "artifacts/tests/sp-gen-cli-results.md"
+      }
+    },
+    {
+      "names": [
+        "--include",
+        "-I"
+      ],
+      "takes_argument": true,
+      "status": "UNVERIFIED",
+      "effect": "**死参数**：`main.cpp:86` 赋值后从未被读取，所有 `generate_*` 签名不接收该参数；实测传不同目录产物 sha256 完全相同",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen --help",
+        "observed": "存在于 --help 输出；**死参数**：`main.cpp:86` 赋值后从未被读取，所有 `generate_*` 签名不接收该参数；实测传不同目录产物 sha256 完全相同",
+        "report_path": "artifacts/tests/sp-gen-cli-results.md"
+      }
+    },
+    {
+      "names": [
+        "--meta",
+        "-m"
+      ],
+      "takes_argument": true,
+      "status": "VERIFIED",
+      "effect": "metadata 文件路径，仅 `-meta` 与 `spoi-*` target 需要",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen --help",
+        "observed": "存在于 --help 输出；metadata 文件路径，仅 `-meta` 与 `spoi-*` target 需要",
+        "report_path": "artifacts/tests/sp-gen-cli-results.md"
+      }
+    },
+    {
+      "names": [
+        "--no-embed-runtime"
+      ],
+      "takes_argument": false,
+      "status": "VERIFIED",
+      "effect": "不内嵌 runtime，改为把 runtime 文件复制到产物旁",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen --help",
+        "observed": "存在于 --help 输出；不内嵌 runtime，改为把 runtime 文件复制到产物旁",
+        "report_path": "artifacts/tests/sp-gen-cli-results.md"
+      }
+    },
+    {
+      "names": [
+        "--path",
+        "-p"
+      ],
+      "takes_argument": true,
+      "status": "VERIFIED",
+      "effect": "输出路径。多数 target 传文件；`kotlin-meta` 传**目录**",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen --help",
+        "observed": "存在于 --help 输出；输出路径。多数 target 传文件；`kotlin-meta` 传**目录**",
+        "report_path": "artifacts/tests/sp-gen-cli-results.md"
+      }
+    },
+    {
+      "names": [
+        "--target",
+        "-t"
+      ],
+      "takes_argument": true,
+      "status": "VERIFIED",
+      "effect": "选择生成目标。合法值以 `--help` 的 Supported targets 为准，共 26 个",
+      "evidence": {
+        "grade": "VERIFIED",
+        "command": "sp-gen --help",
+        "observed": "存在于 --help 输出；选择生成目标。合法值以 `--help` 的 Supported targets 为准，共 26 个",
+        "report_path": "artifacts/tests/sp-gen-cli-results.md"
+      }
+    }
+  ]
+}

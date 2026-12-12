@@ -1,0 +1,120 @@
+{
+  "version": "2.0.0",
+  "description": "v1.x 的 14 个独立 Skill 名称，在 v2.0.0 中已全部废弃。本文件供 check_rule_consistency.py 使用。",
+  "deprecated_at": "2026-12-05",
+  "replacement_skill": "stream-punk",
+  "scan_scope": {
+    "include": [
+      "SKILL.md",
+      "README.md",
+      "CHANGELOG.md",
+      "references/**/*.md"
+    ],
+    "exclude": [
+      "baseline/**",
+      "**/baseline/**"
+    ],
+    "exclude_reason": "baseline/ 是 v1.x 的历史快照，必须保留旧名称原文，不能算违规。"
+  },
+  "violation_definition": {
+    "rule": "当前发行文档中不得把旧 Skill ID 当作**独立 Skill 名称或路由目标**使用。",
+    "what_is_violation": [
+      "把旧名写成「使用 stream-punk-xxx Skill」这类路由指令",
+      "在任务路由表里把旧名列为可加载的 Skill",
+      "声称「需要安装 stream-punk-xxx」",
+      "在 front matter 的 name 字段里使用旧名"
+    ],
+    "what_is_not_violation": [
+      "在「已废弃」声明中列举旧名（必须这样写才能告知用户）",
+      "在迁移映射表中把旧名映射到新 reference 路径",
+      "在 CHANGELOG 中记录旧名的移除与拆分",
+      "在对比/说明句中提及旧名"
+    ],
+    "limitation": "本规则的判定是**文本上下文启发式**，不是语义理解。它能可靠识别「列举/映射/废弃说明」与「路由指令」两大类，但对刻意绕过的表述可能漏报。详见 check_rule_consistency.py 的 MISMATCH_BOUNDARIES 说明。"
+  },
+  "ids": [
+    {
+      "id": "stream-punk-cpp-types",
+      "migrated_to": "references/cpp-types.md",
+      "note": "C++ 类型定义与注册"
+    },
+    {
+      "id": "stream-punk-go",
+      "migrated_to": "references/go.md",
+      "note": "Go 前端"
+    },
+    {
+      "id": "stream-punk-java",
+      "migrated_to": "references/java.md",
+      "note": "Java 前端"
+    },
+    {
+      "id": "stream-punk-js",
+      "migrated_to": "references/javascript.md",
+      "note": "JavaScript 前端"
+    },
+    {
+      "id": "stream-punk-kotlin",
+      "migrated_to": "references/kotlin.md",
+      "note": "Kotlin 前端"
+    },
+    {
+      "id": "stream-punk-meta-extract",
+      "migrated_to": "references/meta-extract.md",
+      "note": "metadata 生成与消费"
+    },
+    {
+      "id": "stream-punk-project-check",
+      "migrated_to": "references/project-check.md",
+      "note": "工程合规检查"
+    },
+    {
+      "id": "stream-punk-project-init",
+      "migrated_to": "references/project-init.md",
+      "note": "工程初始化"
+    },
+    {
+      "id": "stream-punk-py",
+      "migrated_to": "references/python.md",
+      "note": "Python 前端"
+    },
+    {
+      "id": "stream-punk-rust",
+      "migrated_to": "references/rust.md",
+      "note": "Rust 前端"
+    },
+    {
+      "id": "stream-punk-sp-gen",
+      "migrated_to": "references/sp-gen.md",
+      "note": "sp-gen 命令行"
+    },
+    {
+      "id": "stream-punk-spoi",
+      "migrated_to": "references/spoi.md",
+      "note": "拆成 5 份：spoi.md + spoi-core.md + spoi-query.md + spoi-shadow.md + spoi-cross-language.md"
+    },
+    {
+      "id": "stream-punk-ts",
+      "migrated_to": "references/typescript.md",
+      "note": "TypeScript 前端"
+    },
+    {
+      "id": "stream-punk-xmacro",
+      "migrated_to": "references/xmacro.md",
+      "note": "X 宏语法"
+    }
+  ],
+  "allowed_contexts": {
+    "deprecation_keywords": [
+      "已废弃", "废弃", "不再", "已合并", "已移除", "已删除",
+      "deprecated", "removed", "legacy", "旧版", "旧的"
+    ],
+    "migration_keywords": [
+      "迁移", "migrated", "映射", "对应",
+      "references/", "改为", "替换"
+    ],
+    "comparison_keywords": [
+      "v1", "1.x", "旧结构", "以前", "原来", "曾"
+    ]
+  }
+}

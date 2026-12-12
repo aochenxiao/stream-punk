@@ -13,32 +13,11 @@
 */
 
 #include "spoi_generator.hpp"
+#include "spoi_accessor_table.hpp"
 #include <sstream>
 #include <iostream>
 
 using namespace spoi_gen;
-
-// =============================== TypeScript 类型映射 ===============================
-
-static std::string tsTypeName(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "number";
-    if (spTypeName == "u16") return "number";
-    if (spTypeName == "u32") return "number";
-    if (spTypeName == "u64") return "bigint";
-    if (spTypeName == "i8")  return "number";
-    if (spTypeName == "i16") return "number";
-    if (spTypeName == "i32") return "number";
-    if (spTypeName == "i64") return "bigint";
-    if (spTypeName == "f32") return "number";
-    if (spTypeName == "f64") return "number";
-    if (spTypeName == "ch")  return "number";
-    if (spTypeName == "ch8") return "number";
-    if (spTypeName == "ch16") return "number";
-    if (spTypeName == "ch32") return "number";
-    if (spTypeName == "string") return "string";
-    if (spTypeName == "bool") return "boolean";
-    return "any";
-}
 
 // 返回 setField 的运行时 typeof 类型校验代码
 // 空字符串表示不需要校验（容器/指针/optional/自定义类型）
@@ -63,22 +42,6 @@ static std::string tsSetFieldTypeCheck(const SpoiFieldInfo& f) {
     return "";
 }
 
-static std::string tsTypeIdConst(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "TypeId.U8";
-    if (spTypeName == "u16") return "TypeId.U16";
-    if (spTypeName == "u32") return "TypeId.U32";
-    if (spTypeName == "u64") return "TypeId.U64";
-    if (spTypeName == "i8")  return "TypeId.I8";
-    if (spTypeName == "i16") return "TypeId.I16";
-    if (spTypeName == "i32") return "TypeId.I32";
-    if (spTypeName == "i64") return "TypeId.I64";
-    if (spTypeName == "f32") return "TypeId.F32";
-    if (spTypeName == "f64") return "TypeId.F64";
-    if (spTypeName == "string") return "TypeId.STRING";
-    if (spTypeName == "bool") return "TypeId.BOOL";
-    return "TypeId.CUSTOM";
-}
-
 // =============================== 生成代码 ===============================
 
 std::string generateTsAccessor(const std::vector<SpoiTypeInfo>& types) {
@@ -95,23 +58,7 @@ std::string generateTsAccessor(const std::vector<SpoiTypeInfo>& types) {
     ss << "// 基本类型 ID（与 C++ E_type 枚举值一致）\n";
     ss << "// ============================================================\n\n";
     ss << "export const TypeId = {\n";
-    ss << "    U8:     " << static_cast<uint32_t>(E_type::u8)     << ",\n";
-    ss << "    U16:    " << static_cast<uint32_t>(E_type::u16)    << ",\n";
-    ss << "    U32:    " << static_cast<uint32_t>(E_type::u32)    << ",\n";
-    ss << "    U64:    " << static_cast<uint32_t>(E_type::u64)    << ",\n";
-    ss << "    I8:     " << static_cast<uint32_t>(E_type::i8)     << ",\n";
-    ss << "    I16:    " << static_cast<uint32_t>(E_type::i16)    << ",\n";
-    ss << "    I32:    " << static_cast<uint32_t>(E_type::i32)    << ",\n";
-    ss << "    I64:    " << static_cast<uint32_t>(E_type::i64)    << ",\n";
-    ss << "    F32:    " << static_cast<uint32_t>(E_type::f32)    << ",\n";
-    ss << "    F64:    " << static_cast<uint32_t>(E_type::f64)    << ",\n";
-    ss << "    CH:     " << static_cast<uint32_t>(E_type::ch)     << ",\n";
-    ss << "    CH8:    " << static_cast<uint32_t>(E_type::ch8)    << ",\n";
-    ss << "    CH16:   " << static_cast<uint32_t>(E_type::ch16)   << ",\n";
-    ss << "    CH32:   " << static_cast<uint32_t>(E_type::ch32)   << ",\n";
-    ss << "    STRING: " << static_cast<uint32_t>(E_type::string) << ",\n";
-    ss << "    BOOL:   " << static_cast<uint32_t>(E_type::bl)     << ",\n";
-    ss << "    CUSTOM: " << static_cast<uint32_t>(E_type::e_unknowType) << ",\n";
+    spoiEmitAccessorTypeIds(ss, SpoiDialect::Ts);
     ss << "} as const;\n\n";
 
     // ── SpoiAccessor 接口 ──
@@ -185,7 +132,7 @@ std::string generateTsAccessor(const std::vector<SpoiTypeInfo>& types) {
                 ss << "            case " << f.index << ": o." << f.name << " = val; break;\n";
             } else {
                 ss << "            case " << f.index << ":\n";
-                ss << "                if (" << check << ") throw new Error(`type mismatch for " << t.className << "." << f.name << ": expected " << tsTypeName(f.typeName) << ", got ${typeof val}`);\n";
+                ss << "                if (" << check << ") throw new Error(`type mismatch for " << t.className << "." << f.name << ": expected " << spoiAccessorTypeName(SpoiDialect::Ts, f.typeName) << ", got ${typeof val}`);\n";
                 ss << "                o." << f.name << " = val; break;\n";
             }
         }

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "key": "player",
+  "typeId": 1102,
+  "className": "game::Player",
+  "aliases": [],
+  "status": "active",
+  "sourceFile": "include/game/Player.hpp",
+  "currentVersion": 1,
+  "fields": [
+    { "name": "name", "type": "std::string", "defaultValue": "\"\"", "opaqueCpp": false },
+    { "name": "level", "type": "sp::i32", "defaultValue": "0", "opaqueCpp": false },
+    { "name": "inventory", "type": "game::Inventory", "defaultValue": "{}", "opaqueCpp": true }
+  ]
+}

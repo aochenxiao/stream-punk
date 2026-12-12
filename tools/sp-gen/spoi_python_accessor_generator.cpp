@@ -13,44 +13,11 @@
 */
 
 #include "spoi_generator.hpp"
+#include "spoi_accessor_table.hpp"
 #include <sstream>
 #include <iostream>
 
 using namespace spoi_gen;
-
-// =============================== Python 类型映射 ===============================
-
-static std::string pythonTypeHint(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "int";
-    if (spTypeName == "u16") return "int";
-    if (spTypeName == "u32") return "int";
-    if (spTypeName == "u64") return "int";
-    if (spTypeName == "i8")  return "int";
-    if (spTypeName == "i16") return "int";
-    if (spTypeName == "i32") return "int";
-    if (spTypeName == "i64") return "int";
-    if (spTypeName == "f32") return "float";
-    if (spTypeName == "f64") return "float";
-    if (spTypeName == "string") return "str";
-    if (spTypeName == "bool") return "bool";
-    return "Any";
-}
-
-static std::string pythonTypeIdConst(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "TypeId.U8";
-    if (spTypeName == "u16") return "TypeId.U16";
-    if (spTypeName == "u32") return "TypeId.U32";
-    if (spTypeName == "u64") return "TypeId.U64";
-    if (spTypeName == "i8")  return "TypeId.I8";
-    if (spTypeName == "i16") return "TypeId.I16";
-    if (spTypeName == "i32") return "TypeId.I32";
-    if (spTypeName == "i64") return "TypeId.I64";
-    if (spTypeName == "f32") return "TypeId.F32";
-    if (spTypeName == "f64") return "TypeId.F64";
-    if (spTypeName == "string") return "TypeId.STRING";
-    if (spTypeName == "bool") return "TypeId.BOOL";
-    return "TypeId.CUSTOM";
-}
 
 // =============================== 生成代码 ===============================
 
@@ -71,19 +38,8 @@ std::string generatePythonAccessor(const std::vector<SpoiTypeInfo>& types) {
     ss << "# 基本类型 ID（与 C++ E_type 枚举值一致）\n";
     ss << "# ============================================================\n\n";
     ss << "class TypeId:\n";
-    ss << "    U8: int     = " << static_cast<uint32_t>(E_type::u8)     << "\n";
-    ss << "    U16: int    = " << static_cast<uint32_t>(E_type::u16)    << "\n";
-    ss << "    U32: int    = " << static_cast<uint32_t>(E_type::u32)    << "\n";
-    ss << "    U64: int    = " << static_cast<uint32_t>(E_type::u64)    << "\n";
-    ss << "    I8: int     = " << static_cast<uint32_t>(E_type::i8)     << "\n";
-    ss << "    I16: int    = " << static_cast<uint32_t>(E_type::i16)    << "\n";
-    ss << "    I32: int    = " << static_cast<uint32_t>(E_type::i32)    << "\n";
-    ss << "    I64: int    = " << static_cast<uint32_t>(E_type::i64)    << "\n";
-    ss << "    F32: int    = " << static_cast<uint32_t>(E_type::f32)    << "\n";
-    ss << "    F64: int    = " << static_cast<uint32_t>(E_type::f64)    << "\n";
-    ss << "    STRING: int = " << static_cast<uint32_t>(E_type::string) << "\n";
-    ss << "    BOOL: int   = " << static_cast<uint32_t>(E_type::bl)     << "\n";
-    ss << "    CUSTOM: int = 0\n\n";
+    spoiEmitAccessorTypeIds(ss, SpoiDialect::Py);
+    ss << "\n";
 
     // ── SpoiAccessor 基类 ──
     ss << "# ============================================================\n";

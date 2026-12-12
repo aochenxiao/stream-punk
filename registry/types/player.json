@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "className": "Player",
+  "currentVersion": 1,
+  "deletedFields": [
+    {
+      "defaultValue": "",
+      "name": "exp",
+      "objectId": 7,
+      "opaqueCpp": false,
+      "type": "sp::i32"
+    }
+  ],
+  "fields": [
+    {
+      "defaultValue": "",
+      "name": "name",
+      "objectId": 1,
+      "opaqueCpp": false,
+      "type": "sp::string"
+    },
+    {
+      "defaultValue": "",
+      "name": "level",
+      "objectId": 2,
+      "opaqueCpp": false,
+      "type": "sp::i32"
+    },
+    {
+      "defaultValue": "",
+      "name": "health",
+      "objectId": 3,
+      "opaqueCpp": false,
+      "type": "sp::f64"
+    },
+    {
+      "defaultValue": "",
+      "name": "items",
+      "objectId": 4,
+      "opaqueCpp": false,
+      "type": "std::vector<sp::string>"
+    },
+    {
+      "defaultValue": "",
+      "name": "score",
+      "objectId": 5,
+      "opaqueCpp": false,
+      "type": "sp::i32"
+    },
+    {
+      "defaultValue": "",
+      "name": "guildId",
+      "objectId": 6,
+      "opaqueCpp": false,
+      "type": "std::optional<sp::i64>"
+    }
+  ],
+  "key": "player",
+  "objectId": 2041276274,
+  "schemaVersion": 2,
+  "sourceFile": "",
+  "status": "active",
+  "typeId": 1001
+}

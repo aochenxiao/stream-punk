@@ -1,0 +1,14 @@
+# sp-type 登记文件与迁移存档的跨平台字节稳定性
+registry/**/*.json text eol=lf
+tools/sp-type-e2e/**/*.json text eol=lf
+*.dat binary
+
+# 发布工具自身不进源码快照
+scripts/export-source.ps1 export-ignore
+
+# 内部测试脚本与编辑器配置不属于发布内容
+.test/** export-ignore
+.vscode/** export-ignore
+
+# CI 配置不进入发布快照
+.github/** export-ignore

@@ -30,6 +30,8 @@ inline GoMemberInfo goU8StrInfo  { "string", "\"\"", "o.WriteU8String({{_}})", "
 inline GoMemberInfo goU16StrInfo { "string", "\"\"", "o.WriteU16String({{_}})", "i.ReadU16String()" };
 inline GoMemberInfo goU32StrInfo { "[]uint32", "nil", "o.WriteU32String({{_}})", "i.ReadU32String()" };
 
+template <typename T> inline GoMemberInfo getGoMemberInfo();
+
 template <typename T>
 constexpr auto buildGoMemberInfoArray() {
     using Extractor = type_sequence_extractor<T>;

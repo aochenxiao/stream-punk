@@ -1,6 +1,6 @@
 {
   "name": "stream-punk",
-  "version": "1.0.0",
+  "version": "0.9.0",
   "description": "跨语言实时数据查询与序列化框架",
   "dependencies": [
     "doctest",

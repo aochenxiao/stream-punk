@@ -11,52 +11,11 @@
 */
 
 #include "spoi_generator.hpp"
+#include "spoi_accessor_table.hpp"
 #include <sstream>
 #include <iostream>
 
 using namespace spoi_gen;
-
-// =============================== Rust 类型映射 ===============================
-
-static std::string rustTypeName(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "u8";
-    if (spTypeName == "u16") return "u16";
-    if (spTypeName == "u32") return "u32";
-    if (spTypeName == "u64") return "u64";
-    if (spTypeName == "i8")  return "i8";
-    if (spTypeName == "i16") return "i16";
-    if (spTypeName == "i32") return "i32";
-    if (spTypeName == "i64") return "i64";
-    if (spTypeName == "f32") return "f32";
-    if (spTypeName == "f64") return "f64";
-    if (spTypeName == "ch")  return "u8";
-    if (spTypeName == "ch8") return "u8";
-    if (spTypeName == "ch16") return "u16";
-    if (spTypeName == "ch32") return "u32";
-    if (spTypeName == "string") return "String";
-    if (spTypeName == "bool") return "bool";
-    return "Box<dyn Any>";
-}
-
-static std::string rustTypeIdConst(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "TYPE_ID_U8";
-    if (spTypeName == "u16") return "TYPE_ID_U16";
-    if (spTypeName == "u32") return "TYPE_ID_U32";
-    if (spTypeName == "u64") return "TYPE_ID_U64";
-    if (spTypeName == "i8")  return "TYPE_ID_I8";
-    if (spTypeName == "i16") return "TYPE_ID_I16";
-    if (spTypeName == "i32") return "TYPE_ID_I32";
-    if (spTypeName == "i64") return "TYPE_ID_I64";
-    if (spTypeName == "f32") return "TYPE_ID_F32";
-    if (spTypeName == "f64") return "TYPE_ID_F64";
-    if (spTypeName == "ch")  return "TYPE_ID_CH";
-    if (spTypeName == "ch8") return "TYPE_ID_CH8";
-    if (spTypeName == "ch16") return "TYPE_ID_CH16";
-    if (spTypeName == "ch32") return "TYPE_ID_CH32";
-    if (spTypeName == "string") return "TYPE_ID_STRING";
-    if (spTypeName == "bool") return "TYPE_ID_BOOL";
-    return "TYPE_ID_CUSTOM";
-}
 
 // 根据字段的完整类型信息（含容器/optional/指针标记）计算 Rust 类型名
 static std::string rustTypeFull(const SpoiFieldInfo& f) {
@@ -66,14 +25,14 @@ static std::string rustTypeFull(const SpoiFieldInfo& f) {
     if (f.isContainer) {
         // 容器类型：Vec<T> 或 HashMap<K, V>
         if (f.containerKind == "map" || f.containerKind == "umap") {
-            return "HashMap<" + rustTypeName(f.containerKeyTypeName) + ", " + rustTypeName(f.containerValueTypeName) + ">";
+            return "HashMap<" + std::string(spoiAccessorTypeName(SpoiDialect::Rust, f.containerKeyTypeName)) + ", " + spoiAccessorTypeName(SpoiDialect::Rust, f.containerValueTypeName) + ">";
         }
-        return "Vec<" + rustTypeName(f.containerValueTypeName) + ">";
+        return "Vec<" + std::string(spoiAccessorTypeName(SpoiDialect::Rust, f.containerValueTypeName)) + ">";
     }
     if (f.isOptional) {
-        return "Option<" + rustTypeName(f.containerValueTypeName) + ">";
+        return "Option<" + std::string(spoiAccessorTypeName(SpoiDialect::Rust, f.containerValueTypeName)) + ">";
     }
-    return rustTypeName(f.typeName);
+    return spoiAccessorTypeName(SpoiDialect::Rust, f.typeName);
 }
 
 // =============================== 生成代码 ===============================
@@ -95,22 +54,8 @@ std::string generateRustAccessor(const std::vector<SpoiTypeInfo>& types) {
     ss << "// ============================================================\n";
     ss << "// 基本类型 ID（与 C++ E_type 枚举值一致）\n";
     ss << "// ============================================================\n\n";
-    ss << "pub const TYPE_ID_U8: u32 = " << static_cast<uint32_t>(E_type::u8) << ";\n";
-    ss << "pub const TYPE_ID_U16: u32 = " << static_cast<uint32_t>(E_type::u16) << ";\n";
-    ss << "pub const TYPE_ID_U32: u32 = " << static_cast<uint32_t>(E_type::u32) << ";\n";
-    ss << "pub const TYPE_ID_U64: u32 = " << static_cast<uint32_t>(E_type::u64) << ";\n";
-    ss << "pub const TYPE_ID_I8: u32 = " << static_cast<uint32_t>(E_type::i8) << ";\n";
-    ss << "pub const TYPE_ID_I16: u32 = " << static_cast<uint32_t>(E_type::i16) << ";\n";
-    ss << "pub const TYPE_ID_I32: u32 = " << static_cast<uint32_t>(E_type::i32) << ";\n";
-    ss << "pub const TYPE_ID_I64: u32 = " << static_cast<uint32_t>(E_type::i64) << ";\n";
-    ss << "pub const TYPE_ID_F32: u32 = " << static_cast<uint32_t>(E_type::f32) << ";\n";
-    ss << "pub const TYPE_ID_F64: u32 = " << static_cast<uint32_t>(E_type::f64) << ";\n";
-    ss << "pub const TYPE_ID_CH: u32 = " << static_cast<uint32_t>(E_type::ch) << ";\n";
-    ss << "pub const TYPE_ID_CH8: u32 = " << static_cast<uint32_t>(E_type::ch8) << ";\n";
-    ss << "pub const TYPE_ID_CH16: u32 = " << static_cast<uint32_t>(E_type::ch16) << ";\n";
-    ss << "pub const TYPE_ID_CH32: u32 = " << static_cast<uint32_t>(E_type::ch32) << ";\n";
-    ss << "pub const TYPE_ID_STRING: u32 = " << static_cast<uint32_t>(E_type::string) << ";\n";
-    ss << "pub const TYPE_ID_BOOL: u32 = " << static_cast<uint32_t>(E_type::bl) << ";\n\n";
+    spoiEmitAccessorTypeIds(ss, SpoiDialect::Rust);
+    ss << "\n";
 
     // ── SpoiAccessor trait ──
     ss << "// ============================================================\n";

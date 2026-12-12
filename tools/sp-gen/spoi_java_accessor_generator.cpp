@@ -12,44 +12,11 @@
 */
 
 #include "spoi_generator.hpp"
+#include "spoi_accessor_table.hpp"
 #include <sstream>
 #include <iostream>
 
 using namespace spoi_gen;
-
-// =============================== Java 类型映射 ===============================
-
-static std::string javaTypeName(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "int";
-    if (spTypeName == "u16") return "int";
-    if (spTypeName == "u32") return "long";
-    if (spTypeName == "u64") return "long";
-    if (spTypeName == "i8")  return "byte";
-    if (spTypeName == "i16") return "short";
-    if (spTypeName == "i32") return "int";
-    if (spTypeName == "i64") return "long";
-    if (spTypeName == "f32") return "float";
-    if (spTypeName == "f64") return "double";
-    if (spTypeName == "string") return "String";
-    if (spTypeName == "bool") return "boolean";
-    return "Object";
-}
-
-static std::string javaTypeIdConst(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "TypeIdU8";
-    if (spTypeName == "u16") return "TypeIdU16";
-    if (spTypeName == "u32") return "TypeIdU32";
-    if (spTypeName == "u64") return "TypeIdU64";
-    if (spTypeName == "i8")  return "TypeIdI8";
-    if (spTypeName == "i16") return "TypeIdI16";
-    if (spTypeName == "i32") return "TypeIdI32";
-    if (spTypeName == "i64") return "TypeIdI64";
-    if (spTypeName == "f32") return "TypeIdF32";
-    if (spTypeName == "f64") return "TypeIdF64";
-    if (spTypeName == "string") return "TypeIdString";
-    if (spTypeName == "bool") return "TypeIdBool";
-    return "TypeIdCustom";
-}
 
 // cast 表达式：用于 SetField 中的类型转换
 static std::string javaCastExpr(const std::string& spTypeName) {
@@ -89,18 +56,7 @@ std::string generateJavaAccessor(const std::vector<SpoiTypeInfo>& types) {
     ss << "// 基本类型 ID（与 C++ E_type 枚举值一致）\n";
     ss << "// ============================================================\n\n";
     ss << "class TypeId {\n";
-    ss << "    public static final long U8     = " << static_cast<uint32_t>(E_type::u8)     << "L;\n";
-    ss << "    public static final long U16    = " << static_cast<uint32_t>(E_type::u16)    << "L;\n";
-    ss << "    public static final long U32    = " << static_cast<uint32_t>(E_type::u32)    << "L;\n";
-    ss << "    public static final long U64    = " << static_cast<uint32_t>(E_type::u64)    << "L;\n";
-    ss << "    public static final long I8     = " << static_cast<uint32_t>(E_type::i8)     << "L;\n";
-    ss << "    public static final long I16    = " << static_cast<uint32_t>(E_type::i16)    << "L;\n";
-    ss << "    public static final long I32    = " << static_cast<uint32_t>(E_type::i32)    << "L;\n";
-    ss << "    public static final long I64    = " << static_cast<uint32_t>(E_type::i64)    << "L;\n";
-    ss << "    public static final long F32    = " << static_cast<uint32_t>(E_type::f32)    << "L;\n";
-    ss << "    public static final long F64    = " << static_cast<uint32_t>(E_type::f64)    << "L;\n";
-    ss << "    public static final long STRING = " << static_cast<uint32_t>(E_type::string) << "L;\n";
-    ss << "    public static final long BOOL   = " << static_cast<uint32_t>(E_type::bl)     << "L;\n";
+    spoiEmitAccessorTypeIds(ss, SpoiDialect::Java);
     ss << "}\n\n";
 
     // ── SpoiAccessor 接口 ──
@@ -159,7 +115,7 @@ std::string generateJavaAccessor(const std::vector<SpoiTypeInfo>& types) {
             if (f.isContainer || f.isPointer || f.isOptional) {
                 ss << "o." << f.name;
             } else {
-                std::string jt = javaTypeName(f.typeName);
+                std::string jt = spoiAccessorTypeName(SpoiDialect::Java, f.typeName);
                 if (jt == "boolean") {
                     ss << "Boolean.valueOf(o." << f.name << ")";
                 } else if (jt == "int" || jt == "long" || jt == "byte" || jt == "short" || jt == "float" || jt == "double") {

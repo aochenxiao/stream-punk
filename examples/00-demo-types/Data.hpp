@@ -5,6 +5,7 @@
 #include <array>
 #include <forward_list>
 #include <bitset>
+#include <cstring>
 #include <optional>
 #include <filesystem>
 #include <atomic>

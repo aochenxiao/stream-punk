@@ -1,31 +1,197 @@
 /*
     spoi_python_generator.cpp — Python SPOI 代码生成器
 
-    生成 Python 的 SPOI 查询/更新 builder，包含：
-    - 类型常量（成员索引）
-    - SpoiQuery 流式 API
-    - SpoiUpdate 写操作 API
-    - SPOI 二进制序列化
+    方法清单、操作码、比较符统一来自 spoi_builder_table.hpp，
+    本文件只保留 Python 的语法模板。
 */
 
 #include "spoi_generator.hpp"
+#include "spoi_builder_table.hpp"
 #include <sstream>
-#include <iomanip>
 #include <iostream>
 
 using namespace spoi_gen;
 
-// =============================== 辅助函数 ===============================
+namespace {
 
-static std::string pyClassName(const std::string& cppName) {
-    return cppName; // Python 保持原名
-}
-
-static std::string pyMemberConst(const std::string& className, const std::string& fieldName) {
+std::string pyMemberConst(const std::string& className, const std::string& fieldName) {
     return className + "_" + fieldName;
 }
 
-// =============================== Python 代码生成 ===============================
+std::string pyOpRef(const char* op) {
+    return std::string("Op.") + op;
+}
+
+void emitUpdateMethods(std::ostream& ss) {
+    ss << "class SpoiUpdate:\n";
+    ss << "    def __init__(self):\n";
+    ss << "        self._stream = SpoiStream()\n\n";
+
+    for (auto& m : kSpoiUpdateRows) {
+        if (!(m.langs & L_PY)) continue;
+        const std::string name = m.id;
+        const std::string op = pyOpRef(m.op);
+
+        switch (m.kind) {
+            case SpoiKind::RawBytes:
+                ss << "    def " << name << "(self, path: List[int], value_bytes: bytes) -> 'SpoiUpdate':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", path, value_bytes))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::SetI32:
+                ss << "    def " << name << "(self, path: List[int], value: int) -> 'SpoiUpdate':\n";
+                ss << "        return self.set(path, struct.pack('<i', value))\n\n";
+                break;
+            case SpoiKind::SetU32:
+                ss << "    def " << name << "(self, path: List[int], value: int) -> 'SpoiUpdate':\n";
+                ss << "        return self.set(path, struct.pack('<I', value))\n\n";
+                break;
+            case SpoiKind::SetF64:
+                ss << "    def " << name << "(self, path: List[int], value: float) -> 'SpoiUpdate':\n";
+                ss << "        return self.set(path, struct.pack('<d', value))\n\n";
+                break;
+            case SpoiKind::SetStr:
+                ss << "    def " << name << "(self, path: List[int], value: str) -> 'SpoiUpdate':\n";
+                ss << "        data = value.encode('utf-8')\n";
+                ss << "        buf = bytearray()\n";
+                ss << "        _write_varint(buf, len(data))\n";
+                ss << "        buf.extend(data)\n";
+                ss << "        return self.set(path, bytes(buf))\n\n";
+                break;
+            case SpoiKind::SetBool:
+                ss << "    def " << name << "(self, path: List[int], value: bool) -> 'SpoiUpdate':\n";
+                ss << "        return self.set(path, b'\\x01' if value else b'\\x00')\n\n";
+                break;
+            case SpoiKind::AddI32:
+                ss << "    def " << name << "(self, path: List[int], delta: int) -> 'SpoiUpdate':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", path, struct.pack('<i', delta)))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::AddF64:
+                ss << "    def " << name << "(self, path: List[int], delta: float) -> 'SpoiUpdate':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", path, struct.pack('<d', delta)))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::PathOnly:
+                ss << "    def " << name << "(self, path: List[int]) -> 'SpoiUpdate':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", path))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::Build:
+                ss << "    def " << name << "(self) -> SpoiStream:\n";
+                ss << "        return self._stream\n\n";
+                break;
+            case SpoiKind::BuildHex:
+                ss << "    def " << name << "(self) -> str:\n";
+                ss << "        return self._stream.build_hex()\n\n";
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+void emitQueryMethods(std::ostream& ss) {
+    ss << "class SpoiQuery:\n";
+    ss << "    def __init__(self, root_type: str):\n";
+    ss << "        self._stream = SpoiStream()\n";
+    ss << "        self._root_type = root_type\n\n";
+
+    for (auto& m : kSpoiQueryRows) {
+        if (!(m.langs & L_PY)) continue;
+        const std::string name = m.id;
+        const std::string op = pyOpRef(m.op);
+
+        switch (m.kind) {
+            case SpoiKind::Nav:
+                ss << "    def " << name << "(self, field: int) -> 'SpoiQuery':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", [field]))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::FieldCmpRaw:
+                ss << "    def " << name << "(self, field: int, cmp_op: int, value_bytes: bytes) -> 'SpoiQuery':\n";
+                ss << "        buf = bytearray()\n";
+                ss << "        _write_u32(buf, field)\n";
+                ss << "        buf.append(cmp_op)\n";
+                ss << "        _write_varint(buf, len(value_bytes))\n";
+                ss << "        buf.extend(value_bytes)\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", [], bytes(buf)))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::FilterI32:
+                ss << "    def " << name << "(self, field: int, cmp_op: int, value: int) -> 'SpoiQuery':\n";
+                ss << "        return self.filter(field, cmp_op, struct.pack('<i', value))\n\n";
+                break;
+            case SpoiKind::FilterF64:
+                ss << "    def " << name << "(self, field: int, cmp_op: int, value: float) -> 'SpoiQuery':\n";
+                ss << "        return self.filter(field, cmp_op, struct.pack('<d', value))\n\n";
+                break;
+            case SpoiKind::FilterStr:
+                ss << "    def " << name << "(self, field: int, cmp_op: int, value: str) -> 'SpoiQuery':\n";
+                ss << "        data = value.encode('utf-8')\n";
+                ss << "        buf = bytearray()\n";
+                ss << "        _write_varint(buf, len(data))\n";
+                ss << "        buf.extend(data)\n";
+                ss << "        return self.filter(field, cmp_op, bytes(buf))\n\n";
+                break;
+            case SpoiKind::FilterBool:
+                ss << "    def " << name << "(self, field: int, cmp_op: int, value: bool) -> 'SpoiQuery':\n";
+                ss << "        return self.filter(field, cmp_op, b'\\x01' if value else b'\\x00')\n\n";
+                break;
+            case SpoiKind::SelectFields:
+                ss << "    def " << name << "(self, *fields: int) -> 'SpoiQuery':\n";
+                ss << "        buf = bytearray()\n";
+                ss << "        _write_u32(buf, len(fields))\n";
+                ss << "        for f in fields:\n";
+                ss << "            _write_u32(buf, f)\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", [], bytes(buf)))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::SortFieldBool:
+                ss << "    def " << name << "(self, field: int, ascending: bool = True) -> 'SpoiQuery':\n";
+                ss << "        buf = bytearray()\n";
+                ss << "        _write_u32(buf, field)\n";
+                ss << "        buf.append(1 if ascending else 0)\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", [], bytes(buf)))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::OpOnly:
+                ss << "    def " << name << "(self) -> 'SpoiQuery':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", []))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::U32Arg:
+                ss << "    def " << name << "(self, " << m.arg << ": int) -> 'SpoiQuery':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", [], struct.pack('<I', " << m.arg << ")))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::U32ArgDefault0:
+                ss << "    def " << name << "(self, " << m.arg << ": int = 0) -> 'SpoiQuery':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", [], struct.pack('<I', " << m.arg << ")))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::U32Field:
+                ss << "    def " << name << "(self, " << m.arg << ": int) -> 'SpoiQuery':\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", [], struct.pack('<I', " << m.arg << ")))\n";
+                ss << "        return self\n\n";
+                break;
+            case SpoiKind::Build:
+                ss << "    def " << name << "(self) -> SpoiStream:\n";
+                ss << "        self._stream.instructions.append(SpoiInstruction(" << op << ", []))\n";
+                ss << "        return self._stream\n\n";
+                break;
+            case SpoiKind::BuildHex:
+                ss << "    def " << name << "(self) -> str:\n";
+                ss << "        self.build()\n";
+                ss << "        return self._stream.build_hex()\n\n";
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+} // namespace
 
 std::string generatePythonSpoi(const std::vector<SpoiTypeInfo>& types) {
     std::stringstream ss;
@@ -43,48 +209,16 @@ std::string generatePythonSpoi(const std::vector<SpoiTypeInfo>& types) {
     ss << "# 操作码\n";
     ss << "# ============================================================\n\n";
     ss << "class Op:\n";
-    ss << "    SET       = 0x04\n";
-    ss << "    ADD       = 0x05\n";
-    ss << "    APPEND    = 0x06\n";
-    ss << "    REMOVE    = 0x07\n";
-    ss << "    INSERT    = 0x08\n";
-    ss << "    REPLACE   = 0x09\n";
-    ss << "    RESET     = 0x0A\n";
-    ss << "    SETNULL   = 0x0B\n";
-    ss << "    FILTER    = 0x0C\n";
-    ss << "    SELECT    = 0x0D\n";
-    ss << "    SORT      = 0x0E\n";
-    ss << "    REVERSE   = 0x0F\n";
-    ss << "    TAKE      = 0x10\n";
-    ss << "    DROP      = 0x11\n";
-    ss << "    TAKEWHILE = 0x12\n";
-    ss << "    DROPWHILE = 0x13\n";
-    ss << "    DISTINCT  = 0x14\n";
-    ss << "    COUNT     = 0x15\n";
-    ss << "    ANY       = 0x16\n";
-    ss << "    ALL       = 0x17\n";
-    ss << "    FIND      = 0x18\n";
-    ss << "    KEYS      = 0x19\n";
-    ss << "    VALUES    = 0x1A\n";
-    ss << "    JOIN      = 0x1B\n";
-    ss << "    ENUMERATE = 0x1C\n";
-    ss << "    CHUNK     = 0x1D\n";
-    ss << "    SLIDE     = 0x1E\n";
-    ss << "    STRIDE    = 0x1F\n";
-    ss << "    ADJACENT  = 0x20\n";
-    ss << "    EXEC      = 0x21\n\n";
+    spoiEmitOpLines(ss, SpoiDialect::Py);
+    ss << "\n";
 
     // ── 比较运算符 ──
     ss << "# ============================================================\n";
     ss << "# 比较运算符\n";
     ss << "# ============================================================\n\n";
     ss << "class Cmp:\n";
-    ss << "    EQ = 0\n";
-    ss << "    NE = 1\n";
-    ss << "    LT = 2\n";
-    ss << "    GT = 3\n";
-    ss << "    LE = 4\n";
-    ss << "    GE = 5\n\n";
+    spoiEmitCmpLines(ss, SpoiDialect::Py);
+    ss << "\n";
 
     // ── 类型成员常量 ──
     ss << "# ============================================================\n";
@@ -150,187 +284,13 @@ std::string generatePythonSpoi(const std::vector<SpoiTypeInfo>& types) {
     ss << "# ============================================================\n";
     ss << "# SpoiUpdate — 写操作 Builder\n";
     ss << "# ============================================================\n\n";
-    ss << "class SpoiUpdate:\n";
-    ss << "    def __init__(self):\n";
-    ss << "        self._stream = SpoiStream()\n\n";
-    ss << "    def set(self, path: List[int], value_bytes: bytes) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.SET, path, value_bytes))\n";
-    ss << "        return self\n\n";
-    ss << "    def set_i32(self, path: List[int], value: int) -> 'SpoiUpdate':\n";
-    ss << "        return self.set(path, struct.pack('<i', value))\n\n";
-    ss << "    def set_u32(self, path: List[int], value: int) -> 'SpoiUpdate':\n";
-    ss << "        return self.set(path, struct.pack('<I', value))\n\n";
-    ss << "    def set_f64(self, path: List[int], value: float) -> 'SpoiUpdate':\n";
-    ss << "        return self.set(path, struct.pack('<d', value))\n\n";
-    ss << "    def set_str(self, path: List[int], value: str) -> 'SpoiUpdate':\n";
-    ss << "        data = value.encode('utf-8')\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_varint(buf, len(data))\n";
-    ss << "        buf.extend(data)\n";
-    ss << "        return self.set(path, bytes(buf))\n\n";
-    ss << "    def set_bool(self, path: List[int], value: bool) -> 'SpoiUpdate':\n";
-    ss << "        return self.set(path, b'\\x01' if value else b'\\x00')\n\n";
-    ss << "    def add_i32(self, path: List[int], delta: int) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.ADD, path, struct.pack('<i', delta)))\n";
-    ss << "        return self\n\n";
-    ss << "    def add_f64(self, path: List[int], delta: float) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.ADD, path, struct.pack('<d', delta)))\n";
-    ss << "        return self\n\n";
-    ss << "    def add(self, path: List[int], value_bytes: bytes) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.ADD, path, value_bytes))\n";
-    ss << "        return self\n\n";
-    ss << "    def append(self, path: List[int], value_bytes: bytes) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.APPEND, path, value_bytes))\n";
-    ss << "        return self\n\n";
-    ss << "    def remove(self, path: List[int], value_bytes: bytes) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.REMOVE, path, value_bytes))\n";
-    ss << "        return self\n\n";
-    ss << "    def insert(self, path: List[int], value_bytes: bytes) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.INSERT, path, value_bytes))\n";
-    ss << "        return self\n\n";
-    ss << "    def replace(self, path: List[int], value_bytes: bytes) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.REPLACE, path, value_bytes))\n";
-    ss << "        return self\n\n";
-    ss << "    def reset(self, path: List[int]) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.RESET, path))\n";
-    ss << "        return self\n\n";
-    ss << "    def setnull(self, path: List[int]) -> 'SpoiUpdate':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.SETNULL, path))\n";
-    ss << "        return self\n\n";
-    ss << "    def build(self) -> SpoiStream:\n";
-    ss << "        return self._stream\n\n";
-    ss << "    def build_hex(self) -> str:\n";
-    ss << "        return self._stream.build_hex()\n\n";
+    emitUpdateMethods(ss);
 
     // ── SpoiQuery 查询 Builder ──
     ss << "# ============================================================\n";
     ss << "# SpoiQuery — 查询 Builder\n";
     ss << "# ============================================================\n\n";
-    ss << "class SpoiQuery:\n";
-    ss << "    def __init__(self, root_type: str):\n";
-    ss << "        self._stream = SpoiStream()\n";
-    ss << "        self._root_type = root_type\n\n";
-    ss << "    def nav(self, field: int) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.FILTER, [field]))\n";
-    ss << "        return self\n\n";
-    ss << "    def filter(self, field: int, cmp_op: int, value_bytes: bytes) -> 'SpoiQuery':\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_u32(buf, field)\n";
-    ss << "        buf.append(cmp_op)\n";
-    ss << "        _write_varint(buf, len(value_bytes))\n";
-    ss << "        buf.extend(value_bytes)\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.FILTER, [], bytes(buf)))\n";
-    ss << "        return self\n\n";
-    ss << "    def filter_i32(self, field: int, cmp_op: int, value: int) -> 'SpoiQuery':\n";
-    ss << "        return self.filter(field, cmp_op, struct.pack('<i', value))\n\n";
-    ss << "    def filter_f64(self, field: int, cmp_op: int, value: float) -> 'SpoiQuery':\n";
-    ss << "        return self.filter(field, cmp_op, struct.pack('<d', value))\n\n";
-    ss << "    def filter_str(self, field: int, cmp_op: int, value: str) -> 'SpoiQuery':\n";
-    ss << "        data = value.encode('utf-8')\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_varint(buf, len(data))\n";
-    ss << "        buf.extend(data)\n";
-    ss << "        return self.filter(field, cmp_op, bytes(buf))\n\n";
-    ss << "    def filter_bool(self, field: int, cmp_op: int, value: bool) -> 'SpoiQuery':\n";
-    ss << "        return self.filter(field, cmp_op, b'\\x01' if value else b'\\x00')\n\n";
-    ss << "    def select(self, *fields: int) -> 'SpoiQuery':\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_u32(buf, len(fields))\n";
-    ss << "        for f in fields:\n";
-    ss << "            _write_u32(buf, f)\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.SELECT, [], bytes(buf)))\n";
-    ss << "        return self\n\n";
-    ss << "    def sort(self, field: int, ascending: bool = True) -> 'SpoiQuery':\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_u32(buf, field)\n";
-    ss << "        buf.append(1 if ascending else 0)\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.SORT, [], bytes(buf)))\n";
-    ss << "        return self\n\n";
-    ss << "    def reverse(self) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.REVERSE, []))\n";
-    ss << "        return self\n\n";
-    ss << "    def take(self, count: int) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.TAKE, [], struct.pack('<I', count)))\n";
-    ss << "        return self\n\n";
-    ss << "    def drop(self, count: int) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.DROP, [], struct.pack('<I', count)))\n";
-    ss << "        return self\n\n";
-    ss << "    def distinct(self) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.DISTINCT, []))\n";
-    ss << "        return self\n\n";
-    ss << "    def count(self) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.COUNT, []))\n";
-    ss << "        return self\n\n";
-    ss << "    def takewhile(self, field: int, cmp_op: int, value_bytes: bytes) -> 'SpoiQuery':\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_u32(buf, field)\n";
-    ss << "        buf.append(cmp_op)\n";
-    ss << "        _write_varint(buf, len(value_bytes))\n";
-    ss << "        buf.extend(value_bytes)\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.TAKEWHILE, [], bytes(buf)))\n";
-    ss << "        return self\n\n";
-    ss << "    def dropwhile(self, field: int, cmp_op: int, value_bytes: bytes) -> 'SpoiQuery':\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_u32(buf, field)\n";
-    ss << "        buf.append(cmp_op)\n";
-    ss << "        _write_varint(buf, len(value_bytes))\n";
-    ss << "        buf.extend(value_bytes)\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.DROPWHILE, [], bytes(buf)))\n";
-    ss << "        return self\n\n";
-    ss << "    def any(self, field: int, cmp_op: int, value_bytes: bytes) -> 'SpoiQuery':\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_u32(buf, field)\n";
-    ss << "        buf.append(cmp_op)\n";
-    ss << "        _write_varint(buf, len(value_bytes))\n";
-    ss << "        buf.extend(value_bytes)\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.ANY, [], bytes(buf)))\n";
-    ss << "        return self\n\n";
-    ss << "    def all(self, field: int, cmp_op: int, value_bytes: bytes) -> 'SpoiQuery':\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_u32(buf, field)\n";
-    ss << "        buf.append(cmp_op)\n";
-    ss << "        _write_varint(buf, len(value_bytes))\n";
-    ss << "        buf.extend(value_bytes)\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.ALL, [], bytes(buf)))\n";
-    ss << "        return self\n\n";
-    ss << "    def find(self, field: int, cmp_op: int, value_bytes: bytes) -> 'SpoiQuery':\n";
-    ss << "        buf = bytearray()\n";
-    ss << "        _write_u32(buf, field)\n";
-    ss << "        buf.append(cmp_op)\n";
-    ss << "        _write_varint(buf, len(value_bytes))\n";
-    ss << "        buf.extend(value_bytes)\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.FIND, [], bytes(buf)))\n";
-    ss << "        return self\n\n";
-    ss << "    def keys(self) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.KEYS, []))\n";
-    ss << "        return self\n\n";
-    ss << "    def values(self) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.VALUES, []))\n";
-    ss << "        return self\n\n";
-    ss << "    def join(self, field: int) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.JOIN, [], struct.pack('<I', field)))\n";
-    ss << "        return self\n\n";
-    ss << "    def enumerate(self, start: int = 0) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.ENUMERATE, [], struct.pack('<I', start)))\n";
-    ss << "        return self\n\n";
-    ss << "    def chunk(self, size: int) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.CHUNK, [], struct.pack('<I', size)))\n";
-    ss << "        return self\n\n";
-    ss << "    def slide(self, size: int) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.SLIDE, [], struct.pack('<I', size)))\n";
-    ss << "        return self\n\n";
-    ss << "    def stride(self, step: int) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.STRIDE, [], struct.pack('<I', step)))\n";
-    ss << "        return self\n\n";
-    ss << "    def adjacent(self, n: int) -> 'SpoiQuery':\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.ADJACENT, [], struct.pack('<I', n)))\n";
-    ss << "        return self\n\n";
-    ss << "    def build(self) -> SpoiStream:\n";
-    ss << "        self._stream.instructions.append(SpoiInstruction(Op.EXEC, []))\n";
-    ss << "        return self._stream\n\n";
-    ss << "    def build_hex(self) -> str:\n";
-    ss << "        self.build()\n";
-    ss << "        return self._stream.build_hex()\n\n";
+    emitQueryMethods(ss);
 
     return ss.str();
 }

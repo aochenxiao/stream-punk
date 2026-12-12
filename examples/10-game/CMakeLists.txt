@@ -5,7 +5,6 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(PROJECT_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../include)
-set(DOCTEST_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../3/x64-windows/include)
 
 # C++ 游戏服务器
 add_executable(stream-worms-server
@@ -37,8 +36,8 @@ add_executable(stream-worms-tests
 target_include_directories(stream-worms-tests PRIVATE
     ${PROJECT_INCLUDE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/server/include
-    ${DOCTEST_INCLUDE_DIR}
 )
+target_link_libraries(stream-worms-tests PRIVATE doctest::doctest)
 if(WIN32)
     target_link_libraries(stream-worms-tests PRIVATE ws2_32)
 endif()

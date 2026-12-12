@@ -169,37 +169,33 @@ func (su *SpoiUpdate) Set(path []uint32, value []byte) *SpoiUpdate {
 }
 
 func (su *SpoiUpdate) SetI32(path []uint32, value int32) *SpoiUpdate {
-	var buf [8]byte
-	binary.LittleEndian.PutUint32(buf[0:4], TypeIdI32)
-	binary.LittleEndian.PutUint32(buf[4:8], uint32(value))
+	var buf [4]byte
+	binary.LittleEndian.PutUint32(buf[:], uint32(value))
 	return su.Set(path, buf[:])
 }
 
 func (su *SpoiUpdate) SetU32(path []uint32, value uint32) *SpoiUpdate {
-	var buf [8]byte
-	binary.LittleEndian.PutUint32(buf[0:4], TypeIdU32)
-	binary.LittleEndian.PutUint32(buf[4:8], value)
+	var buf [4]byte
+	binary.LittleEndian.PutUint32(buf[:], value)
 	return su.Set(path, buf[:])
 }
 
 func (su *SpoiUpdate) SetF64(path []uint32, value float64) *SpoiUpdate {
-	var buf [12]byte
-	binary.LittleEndian.PutUint32(buf[0:4], TypeIdF64)
-	binary.LittleEndian.PutUint64(buf[4:12], math.Float64bits(value))
+	var buf [8]byte
+	binary.LittleEndian.PutUint64(buf[:], math.Float64bits(value))
 	return su.Set(path, buf[:])
 }
 
 func (su *SpoiUpdate) SetStr(path []uint32, value string) *SpoiUpdate {
 	var buf []byte
-	writeU32(&buf, TypeIdString)
+	writeU32(&buf, uint32(len(value)))
 	buf = append(buf, []byte(value)...)
 	return su.Set(path, buf)
 }
 
 func (su *SpoiUpdate) SetBool(path []uint32, value bool) *SpoiUpdate {
-	var buf [5]byte
-	binary.LittleEndian.PutUint32(buf[0:4], TypeIdBool)
-	if value { buf[4] = 1 } else { buf[4] = 0 }
+	var buf [1]byte
+	if value { buf[0] = 1 } else { buf[0] = 0 }
 	return su.Set(path, buf[:])
 }
 
@@ -271,9 +267,8 @@ func (sq *SpoiQuery) Filter(field uint32, cmpOp uint8, value []byte) *SpoiQuery 
 }
 
 func (sq *SpoiQuery) FilterI32(field uint32, cmpOp uint8, value int32) *SpoiQuery {
-	var buf [8]byte
-	binary.LittleEndian.PutUint32(buf[0:4], TypeIdI32)
-	binary.LittleEndian.PutUint32(buf[4:8], uint32(value))
+	var buf [4]byte
+	binary.LittleEndian.PutUint32(buf[:], uint32(value))
 	return sq.Filter(field, cmpOp, buf[:])
 }
 

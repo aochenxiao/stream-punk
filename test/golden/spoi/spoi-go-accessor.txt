@@ -1,0 +1,612 @@
+// ============================================================
+// SPOI Accessor — Go 类型特化访问器（自动生成）
+// 由 sp-gen spoi-go-accessor 从 C++ 元数据生成
+// 替代反射机制，直接通过字段索引访问/设置值
+// ============================================================
+
+package main
+
+import (
+	"encoding/binary"
+	"math"
+)
+
+// ============================================================
+// 基本类型 ID（与 C++ E_type 枚举值一致）
+// ============================================================
+
+const (
+	TypeIdU8     uint32 = 26
+	TypeIdU16    uint32 = 27
+	TypeIdU32    uint32 = 28
+	TypeIdU64    uint32 = 29
+	TypeIdI8     uint32 = 30
+	TypeIdI16    uint32 = 31
+	TypeIdI32    uint32 = 32
+	TypeIdI64    uint32 = 33
+	TypeIdF32    uint32 = 34
+	TypeIdF64    uint32 = 35
+	TypeIdString uint32 = 9
+	TypeIdBool   uint32 = 40
+	TypeIdCh     uint32 = 36
+	TypeIdCh8    uint32 = 37
+	TypeIdCh16   uint32 = 38
+	TypeIdCh32   uint32 = 39
+)
+
+// ============================================================
+// SpoiAccessor — 类型特化访问器接口
+// ============================================================
+
+type SpoiAccessor interface {
+	FieldCount() int
+	GetField(obj any, idx int) any
+	SetField(obj any, idx int, val any)
+}
+
+// ============================================================
+// DeserializeValue — 通用值反序列化（基于 type_id 前缀）
+// 格式: [type_id(u32 LE) + value_bytes]
+// ============================================================
+
+func DeserializeValue(data []byte) any {
+	if len(data) < 4 {
+		return nil
+	}
+	typeId := binary.LittleEndian.Uint32(data[:4])
+	valueBytes := data[4:]
+	switch typeId {
+	case TypeIdU8:
+		if len(valueBytes) >= 1 {
+			return valueBytes[0]
+		}
+		return uint8(0)
+	case TypeIdU16:
+		if len(valueBytes) >= 2 {
+			return binary.LittleEndian.Uint16(valueBytes)
+		}
+		return uint16(0)
+	case TypeIdU32:
+		if len(valueBytes) >= 4 {
+			return binary.LittleEndian.Uint32(valueBytes)
+		}
+		return uint32(0)
+	case TypeIdU64:
+		if len(valueBytes) >= 8 {
+			return binary.LittleEndian.Uint64(valueBytes)
+		}
+		return uint64(0)
+	case TypeIdI8:
+		if len(valueBytes) >= 1 {
+			return int8(valueBytes[0])
+		}
+		return int8(0)
+	case TypeIdI16:
+		if len(valueBytes) >= 2 {
+			return int16(binary.LittleEndian.Uint16(valueBytes))
+		}
+		return int16(0)
+	case TypeIdI32:
+		if len(valueBytes) >= 4 {
+			return int32(binary.LittleEndian.Uint32(valueBytes))
+		}
+		return int32(0)
+	case TypeIdI64:
+		if len(valueBytes) >= 8 {
+			return int64(binary.LittleEndian.Uint64(valueBytes))
+		}
+		return int64(0)
+	case TypeIdF32:
+		if len(valueBytes) >= 4 {
+			return math.Float32frombits(binary.LittleEndian.Uint32(valueBytes))
+		}
+		return float32(0)
+	case TypeIdF64:
+		if len(valueBytes) >= 8 {
+			return math.Float64frombits(binary.LittleEndian.Uint64(valueBytes))
+		}
+		return float64(0)
+	case TypeIdString:
+		return string(valueBytes)
+	case TypeIdBool:
+		if len(valueBytes) >= 1 {
+			return valueBytes[0] != 0
+		}
+		return false
+	case TypeIdCh:
+		if len(valueBytes) >= 1 {
+			return valueBytes[0]
+		}
+		return uint8(0)
+	case TypeIdCh8:
+		if len(valueBytes) >= 1 {
+			return valueBytes[0]
+		}
+		return uint8(0)
+	case TypeIdCh16:
+		if len(valueBytes) >= 2 {
+			return binary.LittleEndian.Uint16(valueBytes)
+		}
+		return uint16(0)
+	case TypeIdCh32:
+		if len(valueBytes) >= 4 {
+			return binary.LittleEndian.Uint32(valueBytes)
+		}
+		return uint32(0)
+	default:
+		return valueBytes
+	}
+}
+
+// ============================================================
+// OrderItemAccessor
+// ============================================================
+
+type OrderItemAccessor struct{}
+
+func (a OrderItemAccessor) FieldCount() int {
+	return 3
+}
+
+func (a OrderItemAccessor) GetField(obj any, idx int) any {
+	o := obj.(*OrderItem)
+	switch idx {
+	case 0:
+		return o.MenuId
+	case 1:
+		return o.Quantity
+	case 2:
+		return o.Note
+	default:
+		panic("invalid field index for OrderItem")
+	}
+}
+
+func (a OrderItemAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*OrderItem)
+	switch idx {
+	case 0:
+		o.MenuId = val.(int32)
+	case 1:
+		o.Quantity = val.(int32)
+	case 2:
+		o.Note = val.(string)
+	default:
+		panic("invalid field index for OrderItem")
+	}
+}
+
+// ============================================================
+// OrderAccessor
+// ============================================================
+
+type OrderAccessor struct{}
+
+func (a OrderAccessor) FieldCount() int {
+	return 6
+}
+
+func (a OrderAccessor) GetField(obj any, idx int) any {
+	o := obj.(*Order)
+	switch idx {
+	case 0:
+		return o.Id
+	case 1:
+		return o.TableId
+	case 2:
+		return o.Items
+	case 3:
+		return o.Status
+	case 4:
+		return o.TotalPrice
+	case 5:
+		return o.CreateTime
+	default:
+		panic("invalid field index for Order")
+	}
+}
+
+func (a OrderAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*Order)
+	switch idx {
+	case 0:
+		o.Id = val.(int32)
+	case 1:
+		o.TableId = val.(int32)
+	case 2:
+		o.Items = val
+	case 3:
+		o.Status = val.(int32)
+	case 4:
+		switch v := val.(type) {
+		case float64:
+			o.TotalPrice = v
+		case float32:
+			o.TotalPrice = float64(v)
+		default:
+			panic("invalid type for TotalPrice")
+		}
+	case 5:
+		o.CreateTime = val.(string)
+	default:
+		panic("invalid field index for Order")
+	}
+}
+
+// ============================================================
+// TableInfoAccessor
+// ============================================================
+
+type TableInfoAccessor struct{}
+
+func (a TableInfoAccessor) FieldCount() int {
+	return 5
+}
+
+func (a TableInfoAccessor) GetField(obj any, idx int) any {
+	o := obj.(*TableInfo)
+	switch idx {
+	case 0:
+		return o.Id
+	case 1:
+		return o.Capacity
+	case 2:
+		return o.Status
+	case 3:
+		return o.Type
+	case 4:
+		return o.Name
+	default:
+		panic("invalid field index for TableInfo")
+	}
+}
+
+func (a TableInfoAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*TableInfo)
+	switch idx {
+	case 0:
+		o.Id = val.(int32)
+	case 1:
+		o.Capacity = val.(int32)
+	case 2:
+		o.Status = val.(int32)
+	case 3:
+		o.Type = val.(int32)
+	case 4:
+		o.Name = val.(string)
+	default:
+		panic("invalid field index for TableInfo")
+	}
+}
+
+// ============================================================
+// MenuItemAccessor
+// ============================================================
+
+type MenuItemAccessor struct{}
+
+func (a MenuItemAccessor) FieldCount() int {
+	return 5
+}
+
+func (a MenuItemAccessor) GetField(obj any, idx int) any {
+	o := obj.(*MenuItem)
+	switch idx {
+	case 0:
+		return o.Id
+	case 1:
+		return o.Name
+	case 2:
+		return o.Price
+	case 3:
+		return o.Category
+	case 4:
+		return o.Stock
+	default:
+		panic("invalid field index for MenuItem")
+	}
+}
+
+func (a MenuItemAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*MenuItem)
+	switch idx {
+	case 0:
+		o.Id = val.(int32)
+	case 1:
+		o.Name = val.(string)
+	case 2:
+		switch v := val.(type) {
+		case float64:
+			o.Price = v
+		case float32:
+			o.Price = float64(v)
+		default:
+			panic("invalid type for Price")
+		}
+	case 3:
+		o.Category = val.(string)
+	case 4:
+		o.Stock = val.(int32)
+	default:
+		panic("invalid field index for MenuItem")
+	}
+}
+
+// ============================================================
+// InventoryItemAccessor
+// ============================================================
+
+type InventoryItemAccessor struct{}
+
+func (a InventoryItemAccessor) FieldCount() int {
+	return 5
+}
+
+func (a InventoryItemAccessor) GetField(obj any, idx int) any {
+	o := obj.(*InventoryItem)
+	switch idx {
+	case 0:
+		return o.Id
+	case 1:
+		return o.Name
+	case 2:
+		return o.Quantity
+	case 3:
+		return o.Unit
+	case 4:
+		return o.MinStock
+	default:
+		panic("invalid field index for InventoryItem")
+	}
+}
+
+func (a InventoryItemAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*InventoryItem)
+	switch idx {
+	case 0:
+		o.Id = val.(int32)
+	case 1:
+		o.Name = val.(string)
+	case 2:
+		o.Quantity = val.(int32)
+	case 3:
+		o.Unit = val.(string)
+	case 4:
+		o.MinStock = val.(int32)
+	default:
+		panic("invalid field index for InventoryItem")
+	}
+}
+
+// ============================================================
+// KitchenTaskAccessor
+// ============================================================
+
+type KitchenTaskAccessor struct{}
+
+func (a KitchenTaskAccessor) FieldCount() int {
+	return 7
+}
+
+func (a KitchenTaskAccessor) GetField(obj any, idx int) any {
+	o := obj.(*KitchenTask)
+	switch idx {
+	case 0:
+		return o.Id
+	case 1:
+		return o.OrderId
+	case 2:
+		return o.TableId
+	case 3:
+		return o.MenuId
+	case 4:
+		return o.MenuName
+	case 5:
+		return o.Quantity
+	case 6:
+		return o.Status
+	default:
+		panic("invalid field index for KitchenTask")
+	}
+}
+
+func (a KitchenTaskAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*KitchenTask)
+	switch idx {
+	case 0:
+		o.Id = val.(int32)
+	case 1:
+		o.OrderId = val.(int32)
+	case 2:
+		o.TableId = val.(int32)
+	case 3:
+		o.MenuId = val.(int32)
+	case 4:
+		o.MenuName = val.(string)
+	case 5:
+		o.Quantity = val.(int32)
+	case 6:
+		o.Status = val.(int32)
+	default:
+		panic("invalid field index for KitchenTask")
+	}
+}
+
+// ============================================================
+// ServiceTaskAccessor
+// ============================================================
+
+type ServiceTaskAccessor struct{}
+
+func (a ServiceTaskAccessor) FieldCount() int {
+	return 5
+}
+
+func (a ServiceTaskAccessor) GetField(obj any, idx int) any {
+	o := obj.(*ServiceTask)
+	switch idx {
+	case 0:
+		return o.Id
+	case 1:
+		return o.TableId
+	case 2:
+		return o.TableName
+	case 3:
+		return o.Type
+	case 4:
+		return o.Status
+	default:
+		panic("invalid field index for ServiceTask")
+	}
+}
+
+func (a ServiceTaskAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*ServiceTask)
+	switch idx {
+	case 0:
+		o.Id = val.(int32)
+	case 1:
+		o.TableId = val.(int32)
+	case 2:
+		o.TableName = val.(string)
+	case 3:
+		o.Type = val.(int32)
+	case 4:
+		o.Status = val.(int32)
+	default:
+		panic("invalid field index for ServiceTask")
+	}
+}
+
+// ============================================================
+// RestaurantStateAccessor
+// ============================================================
+
+type RestaurantStateAccessor struct{}
+
+func (a RestaurantStateAccessor) FieldCount() int {
+	return 8
+}
+
+func (a RestaurantStateAccessor) GetField(obj any, idx int) any {
+	o := obj.(*RestaurantState)
+	switch idx {
+	case 0:
+		return o.Tables
+	case 1:
+		return o.Menu
+	case 2:
+		return o.Orders
+	case 3:
+		return o.Inventory
+	case 4:
+		return o.KitchenTasks
+	case 5:
+		return o.ServiceTasks
+	case 6:
+		return o.Revenue
+	case 7:
+		return o.Notification
+	default:
+		panic("invalid field index for RestaurantState")
+	}
+}
+
+func (a RestaurantStateAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*RestaurantState)
+	switch idx {
+	case 0:
+		o.Tables = val
+	case 1:
+		o.Menu = val
+	case 2:
+		o.Orders = val
+	case 3:
+		o.Inventory = val
+	case 4:
+		o.KitchenTasks = val
+	case 5:
+		o.ServiceTasks = val
+	case 6:
+		switch v := val.(type) {
+		case float64:
+			o.Revenue = v
+		case float32:
+			o.Revenue = float64(v)
+		default:
+			panic("invalid type for Revenue")
+		}
+	case 7:
+		o.Notification = val.(string)
+	default:
+		panic("invalid field index for RestaurantState")
+	}
+}
+
+// ============================================================
+// ActionRequestAccessor
+// ============================================================
+
+type ActionRequestAccessor struct{}
+
+func (a ActionRequestAccessor) FieldCount() int {
+	return 6
+}
+
+func (a ActionRequestAccessor) GetField(obj any, idx int) any {
+	o := obj.(*ActionRequest)
+	switch idx {
+	case 0:
+		return o.ActionType
+	case 1:
+		return o.TargetId
+	case 2:
+		return o.Param1
+	case 3:
+		return o.Param2
+	case 4:
+		return o.Items
+	case 5:
+		return o.Note
+	default:
+		panic("invalid field index for ActionRequest")
+	}
+}
+
+func (a ActionRequestAccessor) SetField(obj any, idx int, val any) {
+	o := obj.(*ActionRequest)
+	switch idx {
+	case 0:
+		o.ActionType = val.(int32)
+	case 1:
+		o.TargetId = val.(int32)
+	case 2:
+		o.Param1 = val.(int32)
+	case 3:
+		o.Param2 = val.(int32)
+	case 4:
+		o.Items = val
+	case 5:
+		o.Note = val.(string)
+	default:
+		panic("invalid field index for ActionRequest")
+	}
+}
+
+// ============================================================
+// SpoiAccessorRegistry — 静态类型注册表
+// 替代运行时 map[string][]string
+// ============================================================
+
+var SpoiAccessorRegistry = map[string]SpoiAccessor{
+	"OrderItem": OrderItemAccessor{},
+	"Order": OrderAccessor{},
+	"TableInfo": TableInfoAccessor{},
+	"MenuItem": MenuItemAccessor{},
+	"InventoryItem": InventoryItemAccessor{},
+	"KitchenTask": KitchenTaskAccessor{},
+	"ServiceTask": ServiceTaskAccessor{},
+	"RestaurantState": RestaurantStateAccessor{},
+	"ActionRequest": ActionRequestAccessor{},
+}
+

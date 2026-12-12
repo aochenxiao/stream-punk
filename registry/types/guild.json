@@ -1,0 +1,34 @@
+{
+  "aliases": [],
+  "className": "Guild",
+  "currentVersion": 1,
+  "fields": [
+    {
+      "defaultValue": "",
+      "name": "name",
+      "objectId": 1,
+      "opaqueCpp": false,
+      "type": "sp::string"
+    },
+    {
+      "defaultValue": "",
+      "name": "level",
+      "objectId": 2,
+      "opaqueCpp": false,
+      "type": "sp::i32"
+    },
+    {
+      "defaultValue": "",
+      "name": "memberCount",
+      "objectId": 3,
+      "opaqueCpp": false,
+      "type": "sp::i32"
+    }
+  ],
+  "key": "guild",
+  "objectId": 1262342366,
+  "schemaVersion": 2,
+  "sourceFile": "",
+  "status": "active",
+  "typeId": 1003
+}

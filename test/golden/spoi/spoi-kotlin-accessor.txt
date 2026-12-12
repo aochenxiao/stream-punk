@@ -1,0 +1,393 @@
+// ============================================================
+// SPOI Accessor — Kotlin 类型特化访问器（自动生成）
+// 由 sp-gen spoi-kotlin-accessor 从 C++ 元数据生成
+// 替代反射机制，直接通过字段索引访问/设置值
+// ============================================================
+
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.charset.StandardCharsets
+
+// ============================================================
+// 基本类型 ID（与 C++ E_type 枚举值一致）
+// ============================================================
+
+object TypeId {
+    const val U8: Long     = 26L
+    const val U16: Long    = 27L
+    const val U32: Long    = 28L
+    const val U64: Long    = 29L
+    const val I8: Long     = 30L
+    const val I16: Long    = 31L
+    const val I32: Long    = 32L
+    const val I64: Long    = 33L
+    const val F32: Long    = 34L
+    const val F64: Long    = 35L
+    const val STRING: Long = 9L
+    const val BOOL: Long   = 40L
+}
+
+// ============================================================
+// SpoiAccessor — 类型特化访问器接口
+// ============================================================
+
+interface SpoiAccessor {
+    fun fieldCount(): Int
+    fun getField(obj: Any, idx: Int): Any?
+    fun setField(obj: Any, idx: Int, value: Any?)
+}
+
+// ============================================================
+// DeserializeValue — 通用值反序列化（基于 type_id 前缀）
+// 格式: [type_id(u32 LE) + value_bytes]
+// ============================================================
+
+object SpoiDeserializer {
+    fun deserializeValue(data: ByteArray): Any? {
+        if (data.size < 4) return null
+        val typeId = ByteBuffer.wrap(data, 0, 4).order(ByteOrder.LITTLE_ENDIAN).int.toLong() and 0xFFFFFFFFL
+        val valueBytes = data.copyOfRange(4, data.size)
+        return when (typeId) {
+            TypeId.U8     -> if (valueBytes.isNotEmpty()) valueBytes[0].toInt() and 0xFF else 0
+            TypeId.U16    -> if (valueBytes.size >= 2) (ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).short.toInt() and 0xFFFF) else 0
+            TypeId.U32    -> if (valueBytes.size >= 4) (ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).int.toLong() and 0xFFFFFFFFL) else 0L
+            TypeId.U64    -> if (valueBytes.size >= 8) ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).long else 0L
+            TypeId.I8     -> if (valueBytes.isNotEmpty()) valueBytes[0] else 0.toByte()
+            TypeId.I16    -> if (valueBytes.size >= 2) ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).short else 0.toShort()
+            TypeId.I32    -> if (valueBytes.size >= 4) ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).int else 0
+            TypeId.I64    -> if (valueBytes.size >= 8) ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).long else 0L
+            TypeId.F32    -> if (valueBytes.size >= 4) ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).float else 0.0f
+            TypeId.F64    -> if (valueBytes.size >= 8) ByteBuffer.wrap(valueBytes).order(ByteOrder.LITTLE_ENDIAN).double else 0.0
+            TypeId.STRING -> String(valueBytes, StandardCharsets.UTF_8)
+            TypeId.BOOL   -> if (valueBytes.isNotEmpty()) valueBytes[0].toInt() != 0 else false
+            else          -> valueBytes
+        }
+    }
+}
+
+// ============================================================
+// OrderItemAccessor
+// ============================================================
+
+class OrderItemAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 3
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as OrderItem
+        return when (idx) {
+            0 -> o.menuId
+            1 -> o.quantity
+            2 -> o.note
+            else -> throw IllegalArgumentException("invalid field index for OrderItem: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as OrderItem
+        when (idx) {
+            0 -> o.menuId = (value as? Number)?.toInt() ?: 0
+            1 -> o.quantity = (value as? Number)?.toInt() ?: 0
+            2 -> o.note = value?.toString() ?: ""
+            else -> throw IllegalArgumentException("invalid field index for OrderItem: $idx")
+        }
+    }
+}
+
+// ============================================================
+// OrderAccessor
+// ============================================================
+
+class OrderAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 6
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as Order
+        return when (idx) {
+            0 -> o.id
+            1 -> o.tableId
+            2 -> o.items
+            3 -> o.status
+            4 -> o.totalPrice
+            5 -> o.createTime
+            else -> throw IllegalArgumentException("invalid field index for Order: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as Order
+        when (idx) {
+            0 -> o.id = (value as? Number)?.toInt() ?: 0
+            1 -> o.tableId = (value as? Number)?.toInt() ?: 0
+            2 -> o.items = value
+            3 -> o.status = (value as? Number)?.toInt() ?: 0
+            4 -> o.totalPrice = (value as? Number)?.toDouble() ?: 0.0
+            5 -> o.createTime = value?.toString() ?: ""
+            else -> throw IllegalArgumentException("invalid field index for Order: $idx")
+        }
+    }
+}
+
+// ============================================================
+// TableInfoAccessor
+// ============================================================
+
+class TableInfoAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 5
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as TableInfo
+        return when (idx) {
+            0 -> o.id
+            1 -> o.capacity
+            2 -> o.status
+            3 -> o.type
+            4 -> o.name
+            else -> throw IllegalArgumentException("invalid field index for TableInfo: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as TableInfo
+        when (idx) {
+            0 -> o.id = (value as? Number)?.toInt() ?: 0
+            1 -> o.capacity = (value as? Number)?.toInt() ?: 0
+            2 -> o.status = (value as? Number)?.toInt() ?: 0
+            3 -> o.type = (value as? Number)?.toInt() ?: 0
+            4 -> o.name = value?.toString() ?: ""
+            else -> throw IllegalArgumentException("invalid field index for TableInfo: $idx")
+        }
+    }
+}
+
+// ============================================================
+// MenuItemAccessor
+// ============================================================
+
+class MenuItemAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 5
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as MenuItem
+        return when (idx) {
+            0 -> o.id
+            1 -> o.name
+            2 -> o.price
+            3 -> o.category
+            4 -> o.stock
+            else -> throw IllegalArgumentException("invalid field index for MenuItem: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as MenuItem
+        when (idx) {
+            0 -> o.id = (value as? Number)?.toInt() ?: 0
+            1 -> o.name = value?.toString() ?: ""
+            2 -> o.price = (value as? Number)?.toDouble() ?: 0.0
+            3 -> o.category = value?.toString() ?: ""
+            4 -> o.stock = (value as? Number)?.toInt() ?: 0
+            else -> throw IllegalArgumentException("invalid field index for MenuItem: $idx")
+        }
+    }
+}
+
+// ============================================================
+// InventoryItemAccessor
+// ============================================================
+
+class InventoryItemAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 5
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as InventoryItem
+        return when (idx) {
+            0 -> o.id
+            1 -> o.name
+            2 -> o.quantity
+            3 -> o.unit
+            4 -> o.minStock
+            else -> throw IllegalArgumentException("invalid field index for InventoryItem: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as InventoryItem
+        when (idx) {
+            0 -> o.id = (value as? Number)?.toInt() ?: 0
+            1 -> o.name = value?.toString() ?: ""
+            2 -> o.quantity = (value as? Number)?.toInt() ?: 0
+            3 -> o.unit = value?.toString() ?: ""
+            4 -> o.minStock = (value as? Number)?.toInt() ?: 0
+            else -> throw IllegalArgumentException("invalid field index for InventoryItem: $idx")
+        }
+    }
+}
+
+// ============================================================
+// KitchenTaskAccessor
+// ============================================================
+
+class KitchenTaskAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 7
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as KitchenTask
+        return when (idx) {
+            0 -> o.id
+            1 -> o.orderId
+            2 -> o.tableId
+            3 -> o.menuId
+            4 -> o.menuName
+            5 -> o.quantity
+            6 -> o.status
+            else -> throw IllegalArgumentException("invalid field index for KitchenTask: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as KitchenTask
+        when (idx) {
+            0 -> o.id = (value as? Number)?.toInt() ?: 0
+            1 -> o.orderId = (value as? Number)?.toInt() ?: 0
+            2 -> o.tableId = (value as? Number)?.toInt() ?: 0
+            3 -> o.menuId = (value as? Number)?.toInt() ?: 0
+            4 -> o.menuName = value?.toString() ?: ""
+            5 -> o.quantity = (value as? Number)?.toInt() ?: 0
+            6 -> o.status = (value as? Number)?.toInt() ?: 0
+            else -> throw IllegalArgumentException("invalid field index for KitchenTask: $idx")
+        }
+    }
+}
+
+// ============================================================
+// ServiceTaskAccessor
+// ============================================================
+
+class ServiceTaskAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 5
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as ServiceTask
+        return when (idx) {
+            0 -> o.id
+            1 -> o.tableId
+            2 -> o.tableName
+            3 -> o.type
+            4 -> o.status
+            else -> throw IllegalArgumentException("invalid field index for ServiceTask: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as ServiceTask
+        when (idx) {
+            0 -> o.id = (value as? Number)?.toInt() ?: 0
+            1 -> o.tableId = (value as? Number)?.toInt() ?: 0
+            2 -> o.tableName = value?.toString() ?: ""
+            3 -> o.type = (value as? Number)?.toInt() ?: 0
+            4 -> o.status = (value as? Number)?.toInt() ?: 0
+            else -> throw IllegalArgumentException("invalid field index for ServiceTask: $idx")
+        }
+    }
+}
+
+// ============================================================
+// RestaurantStateAccessor
+// ============================================================
+
+class RestaurantStateAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 8
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as RestaurantState
+        return when (idx) {
+            0 -> o.tables
+            1 -> o.menu
+            2 -> o.orders
+            3 -> o.inventory
+            4 -> o.kitchenTasks
+            5 -> o.serviceTasks
+            6 -> o.revenue
+            7 -> o.notification
+            else -> throw IllegalArgumentException("invalid field index for RestaurantState: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as RestaurantState
+        when (idx) {
+            0 -> o.tables = value
+            1 -> o.menu = value
+            2 -> o.orders = value
+            3 -> o.inventory = value
+            4 -> o.kitchenTasks = value
+            5 -> o.serviceTasks = value
+            6 -> o.revenue = (value as? Number)?.toDouble() ?: 0.0
+            7 -> o.notification = value?.toString() ?: ""
+            else -> throw IllegalArgumentException("invalid field index for RestaurantState: $idx")
+        }
+    }
+}
+
+// ============================================================
+// ActionRequestAccessor
+// ============================================================
+
+class ActionRequestAccessor : SpoiAccessor {
+
+    override fun fieldCount(): Int = 6
+
+    override fun getField(obj: Any, idx: Int): Any? {
+        val o = obj as ActionRequest
+        return when (idx) {
+            0 -> o.actionType
+            1 -> o.targetId
+            2 -> o.param1
+            3 -> o.param2
+            4 -> o.items
+            5 -> o.note
+            else -> throw IllegalArgumentException("invalid field index for ActionRequest: $idx")
+        }
+    }
+
+    override fun setField(obj: Any, idx: Int, value: Any?) {
+        val o = obj as ActionRequest
+        when (idx) {
+            0 -> o.actionType = (value as? Number)?.toInt() ?: 0
+            1 -> o.targetId = (value as? Number)?.toInt() ?: 0
+            2 -> o.param1 = (value as? Number)?.toInt() ?: 0
+            3 -> o.param2 = (value as? Number)?.toInt() ?: 0
+            4 -> o.items = value
+            5 -> o.note = value?.toString() ?: ""
+            else -> throw IllegalArgumentException("invalid field index for ActionRequest: $idx")
+        }
+    }
+}
+
+// ============================================================
+// SpoiAccessorRegistry — 静态类型注册表
+// 替代运行时 Map<String, List<String>>（反射版本）
+// ============================================================
+
+object SpoiAccessorRegistry {
+    val registry: Map<String, SpoiAccessor> = mapOf(
+        "OrderItem" to OrderItemAccessor(),
+        "Order" to OrderAccessor(),
+        "TableInfo" to TableInfoAccessor(),
+        "MenuItem" to MenuItemAccessor(),
+        "InventoryItem" to InventoryItemAccessor(),
+        "KitchenTask" to KitchenTaskAccessor(),
+        "ServiceTask" to ServiceTaskAccessor(),
+        "RestaurantState" to RestaurantStateAccessor(),
+        "ActionRequest" to ActionRequestAccessor()
+    )
+    fun get(typeName: String): SpoiAccessor? = registry[typeName]
+}

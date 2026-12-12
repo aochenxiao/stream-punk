@@ -1,0 +1,400 @@
+// ============================================================
+// SPOI Accessor — JavaScript 类型特化访问器（自动生成）
+// 由 sp-gen spoi-js-accessor 从 C++ 元数据生成
+// 替代反射机制，直接通过字段索引访问/设置值
+// ============================================================
+
+'use strict';
+
+// ============================================================
+// 基本类型 ID（与 C++ E_type 枚举值一致）
+// ============================================================
+
+const TypeId = {
+    U8:     26,
+    U16:    27,
+    U32:    28,
+    U64:    29,
+    I8:     30,
+    I16:    31,
+    I32:    32,
+    I64:    33,
+    F32:    34,
+    F64:    35,
+    CH:     36,
+    CH8:    37,
+    CH16:   38,
+    CH32:   39,
+    STRING: 9,
+    BOOL:   40,
+};
+
+// ============================================================
+// SpoiAccessor — 类型特化访问器基类
+// ============================================================
+
+class SpoiAccessor {
+    /** @returns {number} */
+    fieldCount() { return 0; }
+
+    /**
+     * @param {*} obj
+     * @param {number} idx
+     * @returns {*}
+     */
+    getField(obj, idx) { return undefined; }
+
+    /**
+     * @param {*} obj
+     * @param {number} idx
+     * @param {*} val
+     */
+    setField(obj, idx, val) {}
+}
+
+// ============================================================
+// DeserializeValue — 通用值反序列化（基于 type_id 前缀）
+// 格式: [type_id(u32 LE) + value_bytes]
+// ============================================================
+
+/**
+ * @param {Uint8Array} data
+ * @returns {*}
+ */
+function deserializeValue(data) {
+    if (!data || data.length < 4) return null;
+    const view = new DataView(data.buffer, data.byteOffset, data.length);
+    const typeId = view.getUint32(0, true);
+    const valueBytes = data.length > 4 ? data.slice(4) : new Uint8Array(0);
+    if (typeId === TypeId.U8)   return valueBytes.length > 0 ? valueBytes[0] : 0;
+    if (typeId === TypeId.U16)  return valueBytes.length >= 2 ? view.getUint16(4, true) : 0;
+    if (typeId === TypeId.U32)  return valueBytes.length >= 4 ? view.getUint32(4, true) : 0;
+    if (typeId === TypeId.U64)  return valueBytes.length >= 8 ? view.getBigUint64(4, true) : 0n;
+    if (typeId === TypeId.I8)   return valueBytes.length > 0 ? view.getInt8(4) : 0;
+    if (typeId === TypeId.I16)  return valueBytes.length >= 2 ? view.getInt16(4, true) : 0;
+    if (typeId === TypeId.I32)  return valueBytes.length >= 4 ? view.getInt32(4, true) : 0;
+    if (typeId === TypeId.I64)  return valueBytes.length >= 8 ? view.getBigInt64(4, true) : 0n;
+    if (typeId === TypeId.F32)  return valueBytes.length >= 4 ? view.getFloat32(4, true) : 0.0;
+    if (typeId === TypeId.F64)  return valueBytes.length >= 8 ? view.getFloat64(4, true) : 0.0;
+    if (typeId === TypeId.STRING) return new TextDecoder('utf-8').decode(valueBytes);
+    if (typeId === TypeId.BOOL) return valueBytes.length > 0 ? valueBytes[0] !== 0 : false;
+    if (typeId === TypeId.CH)   return valueBytes.length > 0 ? valueBytes[0] : 0;
+    if (typeId === TypeId.CH8)  return valueBytes.length > 0 ? valueBytes[0] : 0;
+    if (typeId === TypeId.CH16) return valueBytes.length >= 2 ? view.getUint16(4, true) : 0;
+    if (typeId === TypeId.CH32) return valueBytes.length >= 4 ? view.getUint32(4, true) : 0;
+    return valueBytes;
+}
+
+// ============================================================
+// OrderItemAccessor
+// ============================================================
+
+class OrderItemAccessor extends SpoiAccessor {
+    fieldCount() { return 3; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.menuId;
+            case 1: return obj.quantity;
+            case 2: return obj.note;
+            default: throw new Error('invalid field index for OrderItem: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.menuId = val | 0; break;
+            case 1: obj.quantity = val | 0; break;
+            case 2: obj.note = String(val); break;
+            default: throw new Error('invalid field index for OrderItem: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// OrderAccessor
+// ============================================================
+
+class OrderAccessor extends SpoiAccessor {
+    fieldCount() { return 6; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.id;
+            case 1: return obj.tableId;
+            case 2: return obj.items;
+            case 3: return obj.status;
+            case 4: return obj.totalPrice;
+            case 5: return obj.createTime;
+            default: throw new Error('invalid field index for Order: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.id = val | 0; break;
+            case 1: obj.tableId = val | 0; break;
+            case 2: obj.items = val; break;
+            case 3: obj.status = val | 0; break;
+            case 4: obj.totalPrice = Number(val); break;
+            case 5: obj.createTime = String(val); break;
+            default: throw new Error('invalid field index for Order: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// TableInfoAccessor
+// ============================================================
+
+class TableInfoAccessor extends SpoiAccessor {
+    fieldCount() { return 5; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.id;
+            case 1: return obj.capacity;
+            case 2: return obj.status;
+            case 3: return obj.type;
+            case 4: return obj.name;
+            default: throw new Error('invalid field index for TableInfo: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.id = val | 0; break;
+            case 1: obj.capacity = val | 0; break;
+            case 2: obj.status = val | 0; break;
+            case 3: obj.type = val | 0; break;
+            case 4: obj.name = String(val); break;
+            default: throw new Error('invalid field index for TableInfo: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// MenuItemAccessor
+// ============================================================
+
+class MenuItemAccessor extends SpoiAccessor {
+    fieldCount() { return 5; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.id;
+            case 1: return obj.name;
+            case 2: return obj.price;
+            case 3: return obj.category;
+            case 4: return obj.stock;
+            default: throw new Error('invalid field index for MenuItem: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.id = val | 0; break;
+            case 1: obj.name = String(val); break;
+            case 2: obj.price = Number(val); break;
+            case 3: obj.category = String(val); break;
+            case 4: obj.stock = val | 0; break;
+            default: throw new Error('invalid field index for MenuItem: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// InventoryItemAccessor
+// ============================================================
+
+class InventoryItemAccessor extends SpoiAccessor {
+    fieldCount() { return 5; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.id;
+            case 1: return obj.name;
+            case 2: return obj.quantity;
+            case 3: return obj.unit;
+            case 4: return obj.minStock;
+            default: throw new Error('invalid field index for InventoryItem: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.id = val | 0; break;
+            case 1: obj.name = String(val); break;
+            case 2: obj.quantity = val | 0; break;
+            case 3: obj.unit = String(val); break;
+            case 4: obj.minStock = val | 0; break;
+            default: throw new Error('invalid field index for InventoryItem: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// KitchenTaskAccessor
+// ============================================================
+
+class KitchenTaskAccessor extends SpoiAccessor {
+    fieldCount() { return 7; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.id;
+            case 1: return obj.orderId;
+            case 2: return obj.tableId;
+            case 3: return obj.menuId;
+            case 4: return obj.menuName;
+            case 5: return obj.quantity;
+            case 6: return obj.status;
+            default: throw new Error('invalid field index for KitchenTask: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.id = val | 0; break;
+            case 1: obj.orderId = val | 0; break;
+            case 2: obj.tableId = val | 0; break;
+            case 3: obj.menuId = val | 0; break;
+            case 4: obj.menuName = String(val); break;
+            case 5: obj.quantity = val | 0; break;
+            case 6: obj.status = val | 0; break;
+            default: throw new Error('invalid field index for KitchenTask: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// ServiceTaskAccessor
+// ============================================================
+
+class ServiceTaskAccessor extends SpoiAccessor {
+    fieldCount() { return 5; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.id;
+            case 1: return obj.tableId;
+            case 2: return obj.tableName;
+            case 3: return obj.type;
+            case 4: return obj.status;
+            default: throw new Error('invalid field index for ServiceTask: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.id = val | 0; break;
+            case 1: obj.tableId = val | 0; break;
+            case 2: obj.tableName = String(val); break;
+            case 3: obj.type = val | 0; break;
+            case 4: obj.status = val | 0; break;
+            default: throw new Error('invalid field index for ServiceTask: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// RestaurantStateAccessor
+// ============================================================
+
+class RestaurantStateAccessor extends SpoiAccessor {
+    fieldCount() { return 8; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.tables;
+            case 1: return obj.menu;
+            case 2: return obj.orders;
+            case 3: return obj.inventory;
+            case 4: return obj.kitchenTasks;
+            case 5: return obj.serviceTasks;
+            case 6: return obj.revenue;
+            case 7: return obj.notification;
+            default: throw new Error('invalid field index for RestaurantState: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.tables = val; break;
+            case 1: obj.menu = val; break;
+            case 2: obj.orders = val; break;
+            case 3: obj.inventory = val; break;
+            case 4: obj.kitchenTasks = val; break;
+            case 5: obj.serviceTasks = val; break;
+            case 6: obj.revenue = Number(val); break;
+            case 7: obj.notification = String(val); break;
+            default: throw new Error('invalid field index for RestaurantState: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// ActionRequestAccessor
+// ============================================================
+
+class ActionRequestAccessor extends SpoiAccessor {
+    fieldCount() { return 6; }
+
+    getField(obj, idx) {
+        switch (idx) {
+            case 0: return obj.actionType;
+            case 1: return obj.targetId;
+            case 2: return obj.param1;
+            case 3: return obj.param2;
+            case 4: return obj.items;
+            case 5: return obj.note;
+            default: throw new Error('invalid field index for ActionRequest: ' + idx);
+        }
+    }
+
+    setField(obj, idx, val) {
+        switch (idx) {
+            case 0: obj.actionType = val | 0; break;
+            case 1: obj.targetId = val | 0; break;
+            case 2: obj.param1 = val | 0; break;
+            case 3: obj.param2 = val | 0; break;
+            case 4: obj.items = val; break;
+            case 5: obj.note = String(val); break;
+            default: throw new Error('invalid field index for ActionRequest: ' + idx);
+        }
+    }
+}
+
+// ============================================================
+// SpoiAccessorRegistry — 静态类型注册表
+// 替代运行时 Record<string, string[]>（反射版本）
+// ============================================================
+
+const SpoiAccessorRegistry = new Map([
+    ['OrderItem', new OrderItemAccessor()],
+    ['Order', new OrderAccessor()],
+    ['TableInfo', new TableInfoAccessor()],
+    ['MenuItem', new MenuItemAccessor()],
+    ['InventoryItem', new InventoryItemAccessor()],
+    ['KitchenTask', new KitchenTaskAccessor()],
+    ['ServiceTask', new ServiceTaskAccessor()],
+    ['RestaurantState', new RestaurantStateAccessor()],
+    ['ActionRequest', new ActionRequestAccessor()],
+]);
+
+// ============================================================
+// 导出（同时支持 CommonJS 和 ES Module）
+// ============================================================
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { TypeId, SpoiAccessor, deserializeValue, SpoiAccessorRegistry };
+    module.exports.OrderItemAccessor = OrderItemAccessor;
+    module.exports.OrderAccessor = OrderAccessor;
+    module.exports.TableInfoAccessor = TableInfoAccessor;
+    module.exports.MenuItemAccessor = MenuItemAccessor;
+    module.exports.InventoryItemAccessor = InventoryItemAccessor;
+    module.exports.KitchenTaskAccessor = KitchenTaskAccessor;
+    module.exports.ServiceTaskAccessor = ServiceTaskAccessor;
+    module.exports.RestaurantStateAccessor = RestaurantStateAccessor;
+    module.exports.ActionRequestAccessor = ActionRequestAccessor;
+}

@@ -1,0 +1,23 @@
+{
+  "name": "stream-punk",
+  "private": true,
+  "version": "0.9.0",
+  "description": "跨语言实时数据查询与序列化框架（前端 workspaces 根）",
+  "workspaces": [
+    "examples/07-full-stack/client",
+    "examples/09-spoi-cross-lang-all",
+    "examples/10-game/client",
+    "examples/12-gomoku/client",
+    "examples/13-whiteboard/client",
+    "examples/14-tank-battle/client",
+    "examples/15-restaurant/client",
+    "examples/16-collab-editor/client",
+    "tools/meta-viewer"
+  ],
+  "scripts": {
+    "build:meta-viewer": "npm run build --workspace meta-viewer",
+    "build:gomoku": "npm run build --workspace gomoku-client",
+    "build:restaurant": "npm run build --workspace restaurant-client",
+    "build:collab-editor": "npm run build --workspace collab-editor-client"
+  }
+}

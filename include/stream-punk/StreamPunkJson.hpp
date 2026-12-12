@@ -210,8 +210,21 @@ public:
 
 private:
     struct ParseCtx {
+        static constexpr int kMaxDepth = 512;
         std::string_view sv;
         size_t pos = 0;
+        int depth = 0;
+    };
+
+    // 限制嵌套深度，避免深层 JSON 触发栈溢出
+    struct DepthGuard {
+        ParseCtx& ctx;
+        explicit DepthGuard(ParseCtx& c) : ctx(c) {
+            if (++ctx.depth > ParseCtx::kMaxDepth) {
+                throw SpDataError("JSON parse: nesting too deep");
+            }
+        }
+        ~DepthGuard() { --ctx.depth; }
     };
 
     static void skipWhitespace(ParseCtx& ctx) {
@@ -333,6 +346,7 @@ private:
     }
 
     static JsonVal parseArray(ParseCtx& ctx) {
+        DepthGuard guard(ctx);
         next(ctx); // 跳过 '['
         JsonVal arr;
         arr.type = Array;
@@ -350,6 +364,7 @@ private:
     }
 
     static JsonVal parseObject(ParseCtx& ctx) {
+        DepthGuard guard(ctx);
         next(ctx); // 跳过 '{'
         JsonVal obj;
         obj.type = Object;

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "signatures": {
+    "player": {
+      "fingerprint": "4b9c47dff9ab6772",
+      "signedAt": "2026-12-11T14:08:51Z",
+      "signedBy": "sp-type protect set"
+    }
+  }
+}

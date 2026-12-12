@@ -1,0 +1,48 @@
+{
+  "allowDrop": [],
+  "className": "Player",
+  "converts": {},
+  "fields": [
+    {
+      "defaultValue": "",
+      "name": "name",
+      "opaqueCpp": false,
+      "type": "sp::string"
+    },
+    {
+      "defaultValue": "",
+      "name": "level",
+      "opaqueCpp": false,
+      "type": "sp::i32"
+    },
+    {
+      "defaultValue": "",
+      "name": "health",
+      "opaqueCpp": false,
+      "type": "sp::f64"
+    },
+    {
+      "defaultValue": "",
+      "name": "items",
+      "opaqueCpp": false,
+      "type": "std::vector<sp::string>"
+    },
+    {
+      "defaultValue": "",
+      "name": "score",
+      "opaqueCpp": false,
+      "type": "sp::i32"
+    },
+    {
+      "defaultValue": "",
+      "name": "guildId",
+      "opaqueCpp": false,
+      "type": "std::optional<sp::i64>"
+    }
+  ],
+  "index": 1,
+  "key": "player",
+  "parentVersion": 0,
+  "typeId": 1001,
+  "version": 1
+}

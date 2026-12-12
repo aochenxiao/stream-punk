@@ -42,6 +42,8 @@ inline std::string kotlinBoxedType(const std::string& t) {
     return t;
 }
 
+template <typename T> inline KotlinMemberInfo getKotlinMemberInfo();
+
 template <typename T>
 constexpr auto buildKotlinMemberInfoArray() {
     using Extractor = type_sequence_extractor<T>;

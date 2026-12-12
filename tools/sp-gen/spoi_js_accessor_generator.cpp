@@ -13,32 +13,11 @@
 */
 
 #include "spoi_generator.hpp"
+#include "spoi_accessor_table.hpp"
 #include <sstream>
 #include <iostream>
 
 using namespace spoi_gen;
-
-// =============================== JavaScript 类型映射（JSDoc 注释） ===============================
-
-static std::string jsTypeComment(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "{number}";
-    if (spTypeName == "u16") return "{number}";
-    if (spTypeName == "u32") return "{number}";
-    if (spTypeName == "u64") return "{bigint}";
-    if (spTypeName == "i8")  return "{number}";
-    if (spTypeName == "i16") return "{number}";
-    if (spTypeName == "i32") return "{number}";
-    if (spTypeName == "i64") return "{bigint}";
-    if (spTypeName == "f32") return "{number}";
-    if (spTypeName == "f64") return "{number}";
-    if (spTypeName == "ch")  return "{number}";
-    if (spTypeName == "ch8") return "{number}";
-    if (spTypeName == "ch16") return "{number}";
-    if (spTypeName == "ch32") return "{number}";
-    if (spTypeName == "string") return "{string}";
-    if (spTypeName == "bool") return "{boolean}";
-    return "{*}";
-}
 
 // =============================== JS setField 类型转换表达式 ===============================
 // 根据字段的基本类型生成 JS 类型转换表达式，确保 setField 写入的值类型正确
@@ -77,22 +56,7 @@ std::string generateJsAccessor(const std::vector<SpoiTypeInfo>& types) {
     ss << "// 基本类型 ID（与 C++ E_type 枚举值一致）\n";
     ss << "// ============================================================\n\n";
     ss << "const TypeId = {\n";
-    ss << "    U8:     " << static_cast<uint32_t>(E_type::u8)     << ",\n";
-    ss << "    U16:    " << static_cast<uint32_t>(E_type::u16)    << ",\n";
-    ss << "    U32:    " << static_cast<uint32_t>(E_type::u32)    << ",\n";
-    ss << "    U64:    " << static_cast<uint32_t>(E_type::u64)    << ",\n";
-    ss << "    I8:     " << static_cast<uint32_t>(E_type::i8)     << ",\n";
-    ss << "    I16:    " << static_cast<uint32_t>(E_type::i16)    << ",\n";
-    ss << "    I32:    " << static_cast<uint32_t>(E_type::i32)    << ",\n";
-    ss << "    I64:    " << static_cast<uint32_t>(E_type::i64)    << ",\n";
-    ss << "    F32:    " << static_cast<uint32_t>(E_type::f32)    << ",\n";
-    ss << "    F64:    " << static_cast<uint32_t>(E_type::f64)    << ",\n";
-    ss << "    CH:     " << static_cast<uint32_t>(E_type::ch)     << ",\n";
-    ss << "    CH8:    " << static_cast<uint32_t>(E_type::ch8)    << ",\n";
-    ss << "    CH16:   " << static_cast<uint32_t>(E_type::ch16)   << ",\n";
-    ss << "    CH32:   " << static_cast<uint32_t>(E_type::ch32)   << ",\n";
-    ss << "    STRING: " << static_cast<uint32_t>(E_type::string) << ",\n";
-    ss << "    BOOL:   " << static_cast<uint32_t>(E_type::bl)     << ",\n";
+    spoiEmitAccessorTypeIds(ss, SpoiDialect::Js);
     ss << "};\n\n";
 
     // ── SpoiAccessor 基类 ──

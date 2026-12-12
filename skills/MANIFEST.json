@@ -1,0 +1,154 @@
+{
+  "package": "stream-punk",
+  "version": "2.1.0",
+  "generated_by": "WORKSPACE_ROOT/.helpers/gen_manifest.py",
+  "note_self_not_hashed": "MANIFEST.json 不包含自身条目，也不含 self_hash 字段。原因：文件无法在不改变自身内容的前提下记录自己的 SHA-256。校验时 MANIFEST.json 自身被排除在覆盖完整性检查之外。",
+  "file_count": 29,
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size_bytes": 8674,
+      "sha256": "1927cf3040bffc305bf06bf5c5d98f5611dac70cdd0d21a4115b482b3bc9d57a"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 4777,
+      "sha256": "0e1a8b04dbec30c5e509e223da5e1edd35b1324fc71736c62a93ed7686b952c8"
+    },
+    {
+      "path": "references/cpp-types.md",
+      "size_bytes": 11810,
+      "sha256": "864b1b6021bba8b1375e1cb2b3bac1de469eb71fd371df728fca9f9012eadfe2"
+    },
+    {
+      "path": "references/generation-matrix.json",
+      "size_bytes": 25227,
+      "sha256": "b7d44f7d0ceae17bd9418c0ba7a3f304b53058911098bf7e0966b0c87b8e4a83"
+    },
+    {
+      "path": "references/generation-matrix.md",
+      "size_bytes": 5621,
+      "sha256": "b8a1e0f91be2f1d7fd9daf68c4e95aacd78351391cdfc5adbd3abf1d834652a1"
+    },
+    {
+      "path": "references/go.md",
+      "size_bytes": 7936,
+      "sha256": "a418451f7169cb00140c3c8a92cff093fcc89a71311df8a732d5d5f3d5ff1bb4"
+    },
+    {
+      "path": "references/java.md",
+      "size_bytes": 8436,
+      "sha256": "2bf62212531e4b6659116867879a127d4025bf4f0a503317baea4bc8f83bcd0f"
+    },
+    {
+      "path": "references/javascript.md",
+      "size_bytes": 9045,
+      "sha256": "76703202f855f21e2dd31e201624bcf95f92902efe8a126cd7787871319e6f35"
+    },
+    {
+      "path": "references/kotlin.md",
+      "size_bytes": 7931,
+      "sha256": "13eae4efdae933b8f2fa1a51ba998c305835a3934b02d3a3f5f448912309e27e"
+    },
+    {
+      "path": "references/meta-extract.md",
+      "size_bytes": 8588,
+      "sha256": "173ad864d986bbe6e5f5d4d979bcb01f54d99a2ca06f6be904cee0f4b5d8edb0"
+    },
+    {
+      "path": "references/project-check.md",
+      "size_bytes": 13427,
+      "sha256": "9dac3fc1fa3600e3d417dc654eedddf8b492f67f38a4b30a6b7828ad8ec26f17"
+    },
+    {
+      "path": "references/project-init.md",
+      "size_bytes": 11767,
+      "sha256": "c078a543b0c28f22bb557f51f21f85d3ee7fa5ea584d20c00d9de9ad7918f0ee"
+    },
+    {
+      "path": "references/python.md",
+      "size_bytes": 8367,
+      "sha256": "404a09a0c7ebb871f64fb55269939e0a8b32268d3e7d4e154ead539e0b6faf95"
+    },
+    {
+      "path": "references/rust.md",
+      "size_bytes": 8967,
+      "sha256": "9ce71184e1a0dffd2a741c8355c9ac694d91c9e5892f2370a6e170b306b9c3bf"
+    },
+    {
+      "path": "references/sp-gen.md",
+      "size_bytes": 8120,
+      "sha256": "aab1ead4483213753b67e6e1d7974fe1bb7528526f00c84c5a32febe88e96a82"
+    },
+    {
+      "path": "references/spoi-core.md",
+      "size_bytes": 8032,
+      "sha256": "8e5add5f0bb6353380bc33ac23e902b6731f16514187c96d21cd7254e59f9a66"
+    },
+    {
+      "path": "references/spoi-cross-language.md",
+      "size_bytes": 7479,
+      "sha256": "67d244cde097296478a804d148f0bd9f27c2ddb3ebedf9e9f8bc3dc7018edfeb"
+    },
+    {
+      "path": "references/spoi-query.md",
+      "size_bytes": 11817,
+      "sha256": "4a84f1d92e1e9ab3f053f613be4e057024591915c85a75862d9d9f4241f133e5"
+    },
+    {
+      "path": "references/spoi-shadow.md",
+      "size_bytes": 10652,
+      "sha256": "e043014f54e8cfa4ca0adb0e338520a8f7e7bd0d82ee59f7ce60cb46561dd1c1"
+    },
+    {
+      "path": "references/spoi.md",
+      "size_bytes": 5802,
+      "sha256": "da98004e4925c8a145fca1589f5ac69d3a67a79ee706cbd9fb358cbfba0b9742"
+    },
+    {
+      "path": "references/typescript.md",
+      "size_bytes": 10897,
+      "sha256": "d5556ee4c488afe97c9b947feeb0beb33810f60471ca0c83d41d3d12f7679fa5"
+    },
+    {
+      "path": "references/xmacro.md",
+      "size_bytes": 10511,
+      "sha256": "03b47bf53f0b916e7b0b41d1e4473b61424d6c55f88d1e4c96f1460b892f1c16"
+    },
+    {
+      "path": "SKILL.md",
+      "size_bytes": 7421,
+      "sha256": "9b5c2310bd97c3bd4c53df77f92bd81d5344278281c5d11f6e97a22ae773c564"
+    },
+    {
+      "path": "tools/check_links.py",
+      "size_bytes": 10420,
+      "sha256": "18068602c846253407fe66f2c948940c0b7c2c3020bbc260def9f1ff93a2535a"
+    },
+    {
+      "path": "tools/check_rule_consistency.py",
+      "size_bytes": 15564,
+      "sha256": "adabad65df98baf98acde109fa26e44e23399eeb85e401348135b3daf82907b5"
+    },
+    {
+      "path": "tools/legacy-skill-ids.json",
+      "size_bytes": 3827,
+      "sha256": "d0109607497e02b2daa59d9756ab58244daa710fb184e17d9ddb33020d8c5fcf"
+    },
+    {
+      "path": "tools/validate_generation_matrix.py",
+      "size_bytes": 11410,
+      "sha256": "6590b11eebc1a38b17c8d87cc43043ef7037cdb74585ebe92f14a31f95bbeb0b"
+    },
+    {
+      "path": "tools/validate_structure.py",
+      "size_bytes": 14223,
+      "sha256": "adde4e417088f8603356ce50c2172bc6778d3aba97f54ab45407f8dbaa2381ff"
+    },
+    {
+      "path": "references/sp-type.md",
+      "size_bytes": 6531,
+      "sha256": "30aa9e09ac3c1cf4fed1b89d59766cc4a5dd18c1ca7828b045522ac15913c740"
+    }
+  ]
+}

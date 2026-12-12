@@ -42,6 +42,8 @@ inline std::string javaBoxedType(const std::string& t) {
     return t;
 }
 
+template <typename T> inline JavaMemberInfo getJavaMemberInfo();
+
 template <typename T>
 constexpr auto buildJavaMemberInfoArray() {
     using Extractor = type_sequence_extractor<T>;

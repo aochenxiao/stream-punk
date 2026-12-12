@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* 设计稿 token（严格还原画布视觉） */
+@theme {
+  --color-bg: #1b1b1f;
+  --color-bg-col: #17171a;
+  --color-surface: #232326;
+  --color-surface-2: #2d2d30;
+  --color-surface-3: #1f1f22;
+  --color-hover: #2a2a2d;
+  --color-text: #ffffff;
+  --color-text-2: #e4e4e7;
+  --color-muted: #a1a1aa;
+  --color-muted-2: #6b6b70;
+  --color-border: #2d2d33;
+  --color-border-strong: #3f3f46;
+  --color-accent: #11d080;
+  --color-accent-deep: #062b1b;
+  --color-purple: #a277ff;
+  --color-blue: #16c8ff;
+  --color-warning: #ffb454;
+  --color-error: #f23f43;
+  --font-sans: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-surface-2); border-radius: 5px; border: 2px solid var(--color-bg); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* 细的、半透明的浮动滚动条：用在类型列表这类长列表上（默认不可见，悬停容器才浮现） */
+.sp-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.sp-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.sp-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+  border: none;
+}
+.sp-scroll:hover { scrollbar-color: rgba(255, 255, 255, 0.22) transparent; }
+.sp-scroll:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); }
+.sp-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.34); }
+.sp-scroll::-webkit-scrollbar-track { background: transparent; }
+
+
+/* 无障碍：尊重系统「减少动效」偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

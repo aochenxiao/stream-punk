@@ -27,6 +27,8 @@ inline MemberInfo u8StrInfo { "string", "\"\"", "o.writeU8String({{_}})", "i.rea
 inline MemberInfo u16StrInfo{ "string", "\"\"", "o.writeU16String({{_}})", "i.readU16String()" };
 inline MemberInfo u32StrInfo{ "string", "\"\"", "o.writeU32String({{_}})", "i.readU32String()" };
 
+template <typename T> inline MemberInfo getMemberInfo();
+
 template <typename T>
 constexpr auto buildMemberInfoArray() {
     using Extractor = type_sequence_extractor<T>;

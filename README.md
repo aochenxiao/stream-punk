@@ -1,46 +1,57 @@
-
 <div align="center">
-<img src="./logo/logo.png" alt="StreamPunk 狰流 Logo" width="360">
-<h1> 狰驭万流，不循旧章</h1>
-<h4>跨语言实时数据查询与序列化框架</h4>
+<img src="./logo/logo.png" alt="StreamPunk 狰流 Logo" width="320">
+<h1>狰驭万流，不循旧章</h1>
+<h4>C++ 定义类型，其余全自动 · 跨语言序列化 / 内存查询 / 类型治理</h4>
 <p>
   <img src="https://img.shields.io/badge/C%2B%2B-20-blue" alt="C++20">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Platform">
-  <img src="https://img.shields.io/badge/AI_Skills-14%E4%B8%AA-ff69b4" alt="AI Skills">
+  <img src="https://img.shields.io/badge/AI_Skill-1_%E4%B8%BB_%2B_20_%E5%8F%82%E8%80%83-ff69b4" alt="AI Skill">
 </p>
 </div>
 
 ## 目录
 
-- [核心能力详解](#核心能力详解)
-- [与现有方案对比](#与现有方案对比)
-- [架构特点](#架构特点)
+- [一句话](#一句话)
+- [为什么需要它](#为什么需要它)
 - [快速开始](#快速开始)
+- [四个命令行工具](#四个命令行工具)
+- [核心能力](#核心能力)
+- [与现有方案对比](#与现有方案对比)
+- [架构：两次生成，各自独立](#架构两次生成各自独立)
+- [类型治理：sp-type](#类型治理sp-type)
+- [数据定义的版本控制](#数据定义的版本控制)
+- [使用方式](#使用方式)
 - [项目结构](#项目结构)
-- [AI 辅助开发](#ai-辅助开发)
-- [使用方式详解](#使用方式详解)
-  - [纯 C++ 项目](#纯-c-项目)
-  - [C++ 跨语言（预生成代码模式）](#c-跨语言预生成代码模式)
-  - [跨语言 SPOI 查询](#跨语言-spoi-查询)
-  - [SPOI 增量更新（Shadow 模式）](#spoi-增量更新shadow-模式)
-  - [动态 Schema 解析（高级功能）](#动态-schema-解析高级功能)
-- [sp-gen 统一命令](#sp-gen-统一命令)
-- [运行示例](#运行示例)
+- [构建与测试](#构建与测试)
+- [示例](#示例)
 - [编译要求](#编译要求)
 - [注意事项](#注意事项)
-- [贡献](#贡献)
-- [反馈](#反馈)
+- [AI 辅助开发](#ai-辅助开发)
+- [贡献与反馈](#贡献与反馈)
 - [License](#license)
 
 
-## 你是一个 C++ 程序员，今天你遇到了这些问题...
+## 一句话
 
-假设你正在用 C++ 写一个游戏服务端，或者一个实时协作工具，或者一个 IoT 数据网关...
+**StreamPunk 让你只在 C++ 里定义一次数据结构**，然后自动得到：二进制序列化、JSON、深拷贝、ORM SQL、7 种语言的类型代码、跨语言内存查询（SPOI）、字段级增量更新，以及一套带版本快照与保护策略的类型登记表（sp-type）。
 
-### 青铜段位：C++ 里这些重复代码，我不想再写了
+| 你想…… | 用什么 | 上手难度 |
+| --- | --- | :-: |
+| C++ 里不想手写序列化 / JSON / 深拷贝 | 继承 `Base` + `UseData` 宏 | 简单 |
+| 类型定义要同步给 Python / TS / Go / Java / Rust / Kotlin / JS | `sp-gen` 生成 | 简单 |
+| 类型天天改，还要记录谁改了什么、能不能删字段 | `sp-type` 登记表 + GUI 工作台 | 简单 |
+| 多语言之间实时查对方内存里的数据 | SPOI 查询协议 | 中等 |
+| 只传变化量，省带宽、断电不丢、被拖库也不怕 | SPOI Shadow 增量 + WAL | 中等 |
+| 复杂历史数据要联表统计 | ORM 生成 SQL，落库查 | 中等 |
+| 开发期类型频繁变，不想每次重新生成代码 | 动态 Schema 运行时适配 | 中等 |
 
-你定义了一个 `Player` 结构体，有名字、等级、血量、背包...
+
+## 你是一个 C++ 程序员，正在写一个游戏服务端，或者一个实时协作工具，或者一个 IoT 数据网关...
+
+这些重复代码，你不想再写了
+
+于是你定义了一个 `Player` 结构体，有名字、等级、血量、背包...
 
 ```cpp
 struct Player {
@@ -64,8 +75,9 @@ struct Player {
 
 ---
 
-### 解决办法：使用stream-punk搞定所有重复劳动
-#### 代价：继承 Base，一个宏
+于是你使用stream-punk，搞定了这些重复劳动
+
+而代价则是：继承 Base，一个宏
 
 ```cpp
 #include <stream-punk/StreamPunk.hpp>
@@ -102,10 +114,6 @@ int main() {
 }
 ```
 
-序列化、JSON、深拷贝都搞定了，你轻松地运行了一个星期。
-
-#### 这就是StreamPunk，纯 C++ 项目，五分钟上手，全给你自动搞定。
-
 完整代码见 `examples/01-basic-cpp/`
 
 > **关于宏和 Base 继承的说明**
@@ -124,33 +132,34 @@ int main() {
 >     std::vector<std::string> items;
 > };
 > ```
+>
+> 而使用方式完全不变
+> 
+> ```cpp
+> Player p{"Alice", 42, 88.5, {"sword", "shield"}};
+> std::stringstream ss;
+> 
+> O{ss} << p;
+> Player p2; 
+> I{ss} >> p2;
+> 
+> std::cout << p.toJson() << std::endl;
+> ```
 
-### 核心体验（使用方式完全不变）
-
-```cpp
-Player p{"Alice", 42, 88.5, {"sword", "shield"}};
-std::stringstream ss;
-
-O{ss} << p;
-Player p2; 
-I{ss} >> p2;
-
-std::cout << p.toJson() << std::endl;
-```
-### 行业现状与痛点
-
-截至 2026 年，C++26 静态反射仅在 **GCC 16+** 中有实验性实现。  
-而 **Clang 22.1.8** 以及 **MSVC 2026** 尚未落地。  
-预计 **2029 年之前**，整个 C++ 生态都将处于这一漫长的过渡阶段。
-
-而这三年恰好是 **AI** 在 **Coding** 方面发展的黄金关键期：  
-当其他语言，凭借强大的动态特性与 **AI** 形成无缝实时交互时，**C++** 显得有些被动。  
-使用 **StreamPunk**，借助 **SPOI** 协议让 **AI** 与 **C++** 程序建立高效的实时交互机制。
-
-StreamPunk **无反射版** 是当前最为稳健的过渡方案。  
-我目前正在积极推进**基于静态反射的零侵入实现**。
-
-#### 反射版快速体验（需要 WSL2 + GCC 16）
+>### 行业现状与痛点
+>
+>截至 2026 年，C++26 静态反射仅在 **GCC 16+** 中有实验>性实现。  
+>而 **Clang 22.1.8** 以及 **MSVC 2026** 尚未落地。  
+>预计 **2029 年之前**，整个 C++ 生态都将处于这一漫长的过>渡阶段。
+>
+>而这三年恰好是 **AI** 在 **Coding** 方面发展的黄金关键>期：  
+>当其他语言，凭借强大的动态特性与 **AI** 形成无缝实时交互>时，**C++** 显得有些被动。  
+>使用 **StreamPunk**，借助 **SPOI** 协议让 **AI** 与 >**C++** 程序建立高效的实时交互机制。
+>
+>StreamPunk **无反射版** 是当前最为稳健的过渡方案。  
+>我目前正在积极推进**基于静态反射的零侵入实现**。
+>
+>#### 反射版快速体验（需要 WSL2 + GCC 16）
 > 通过 CMake：
 >
 > ```bash
@@ -164,23 +173,27 @@ StreamPunk **无反射版** 是当前最为稳健的过渡方案。
 
 ---
 
-### 白银段位：Python 脚本要读数据，总不能手写两份类型吧？
+后来你的 C++ 服务端跑起来了，策划同学写了个 Python 脚本，想读取玩家数据做数据分析。
 
-你的 C++ 服务端跑起来了，策划同学写了个 Python 脚本，想读取玩家数据做数据分析。
+Python 脚本要读数据，总不能手写两份类型吧？
 
-你面临选择：
+于是你面临选择：
 
 1. **用 Protobuf/FlatBuffers**：先写 `.proto` 文件，然后生成 C++ 和 Python 代码——但是你已经在 C++ 里定义好结构体了，还要再维护一份 `.proto`？而且 JSON、深拷贝、ORM 它不管啊。
+
 2. **写 HTTP 接口**：给每个查询需求写一个接口——"查所有等级>10的玩家"、"查血量低于50的玩家"、"按分数排序取前10"... 需求天天变，接口天天加。
+
 3. **发整个对象列表**：每次查询把所有玩家序列化成 JSON 发过去，Python 自己过滤——数据量大了卡成 PPT，带宽爆炸。
 
-这时候你想：**能不能 C++ 定义好类型，Python/TypeScript/Go/Java 自动获得一模一样的类型定义？而且不用我手写接口，Python 就能直接"查"我内存里的数据？**
+这时候你想：
+
+**能不能 C++ 定义好类型，Python/TypeScript/Go/Java 自动获得一模一样的类型定义？而且不用我手写接口，Python 就能直接"查"我内存里的数据？**
 
 ---
 
-### 解决办法：使用StreamPunk，一条命令，七门编程语言，自动同步类型！
+于是，你使用StreamPunk，用一条命令，就同步了七门编程语言的类型！
 
-C++ 这边定义好类型后，**只需两步**：
+你在C++ 这边定义好类型后，**只需两步**：
 
 ```bash
 # 1. 编译运行元数据提取器 → 生成类型信息文件
@@ -215,9 +228,11 @@ print(p.to_json())  # 同样支持 JSON
 
 ---
 
-### 黄金段位：能不能像查数据库一样，直接查内存里的对象？
+那么，我们能不能像查数据库一样，直接查内存里的对象呢？
 
-现在 Python 能发数据给 C++ 了，但反过来呢？Python 想查："所有等级>10、分数前5的玩家名字"。
+现在 Python 能发数据给 C++ 了，但反过来呢？
+
+Python 想查："所有等级>10、分数前5的玩家名字"。
 
 如果每次都把所有玩家对象全量序列化发过去：
 
@@ -225,15 +240,19 @@ print(p.to_json())  # 同样支持 JSON
 - 只需要 5 个结果，却要传 10 万个对象的全量数据？
 - 而且 C++ 内存里明明已经有这些数据了，为什么不能直接在那边查完只返回结果？
 
-你可能会想："要是能像查数据库一样，查内存里的对象就好了，直接发查询请求过去，对方查完返回结果就行。"
+于是你想："要是能像查数据库一样，查内存里的对象就好了，直接发查询请求过去，对方查完返回结果就行。"
 
 **这就是 StreamPunk 的内存查询功能——SPOI。**
 
 ---
 
-### 获得新技能：SPOI——二进制查询协议，直接查内存
+### SPOI——二进制查询协议，就可以实现直接查内存，以及操作数据（增删改）的功能
 
-SPOI（StreamPunk Operation Instruction）是 StreamPunk 的查询协议，相当于把 C++20 的 `<ranges>` 操作装进了二进制流——35 个操作码，filter、sort、select、take、distinct、count、reduce、group... 应有尽有。
+SPOI（StreamPunk Operation Instruction）是 StreamPunk 的查询协议。
+
+相当于把 C++20 的 `<ranges>` 操作装进了二进制流——35 个操作码，filter、sort、select、take、distinct、count、reduce、group... 应有尽有。
+
+但请不要将它当做数据库看待，它的操作思路是围绕于对象来进行的，更贴近于编程的数据结构的思路。
 
 **Python 端构建查询（类型安全，链式调用）：**
 
@@ -264,7 +283,9 @@ auto result = exec.execute(playersList, queryBytes);
 // 把 result 发回 Python——只包含5个名字，极小的数据量
 ```
 
-**重点是：任何语言都可以当查询方，任何语言都可以当被查询方。Python 查 C++、TypeScript 查 Go、Java 查 Rust... 统统可以，全程只传二进制指令和结果，不需要共享内存，不需要序列化整个对象图。**
+**重点是：任何语言都可以当查询方，任何语言都可以当被查询方。**
+
+**Python 查 C++、TypeScript 查 Go、Java 查 Rust... 统统可以，全程只传二进制指令和结果，不需要共享内存，不需要序列化整个对象图。**
 
 但 SPOI 也不是万能的。假设运营同学找过来："帮我查一下上个月所有充值超过100块、等级在30级以上、并且上周登录过的玩家，按充值金额排序，导出成 Excel。"
 
@@ -290,9 +311,9 @@ SPOI 适合查内存里的实时数据（在线玩家、排行榜、当前房间
 
 ---
 
-### 铂金段位：字段改了一点点，没必要传整个对象吧？
+### 可是当字段改了一点点，没必要传整个对象吧？
 
-玩家捡了一把剑，血量+10，名字改成了"Bob"... 你真的需要把整个 `Player` 对象重新发一遍吗？
+比如，玩家捡了一把剑，血量+10，名字改成了"Bob"... 你真的需要把整个 `Player` 对象重新发一遍吗？
 
 如果是实时协作编辑器，10 个人同时改文档，每次都发全量文档？那也太蠢了。
 
@@ -306,7 +327,7 @@ SPOI 适合查内存里的实时数据（在线玩家、排行榜、当前房间
 
 ---
 
-### 获得新技能：Shadow 模式——像操作普通对象一样写代码，自动生成增量指令
+### StreamPunk的解决方法：Shadow 模式——像操作普通对象一样写代码，自动生成增量指令
 
 C++ 端：
 
@@ -327,20 +348,20 @@ shadow.items.append("sword");     // 自动记录 APPEND items
 
 ---
 
-![五子棋双人对战演示](./examples/12-gomoku/show/show_gomoku.gif)
+![五子棋双人对战演示](../examples/12-gomoku/show/show_gomoku.gif)
 
 > 五子棋双人对战，C++ 服务端 + React 前端，StreamPunk 二进制序列化实时同步 —— 总共不到 400 行代码。  
 > 等你看完本文，这种小程序不过是顺手的事。
 
 ---
 
-但是，直到某天半夜三点，你被运维的电话吵醒：机房跳闸，服务器断电重启了。
+有一天半夜三点，你被运维的电话吵醒：机房跳闸，服务器断电重启了。
 
-你赶紧登上去一看——坏了，上次全量存盘是凌晨零点，现在三点，这三个小时的玩家数据全丢了。  
+你赶紧登上去一看，坏了，上次全量存盘是凌晨零点，现在三点，这三个小时的玩家数据全丢了。  
 论坛上已经炸锅，充了几万块的大佬回档到三小时前，骂声一片。  
 全量存盘太慢了，10 万玩家序列化一次要好几秒，你总不能每分钟全量存一次吧，卡得玩家动都动不了。
 
-但是用增量更新就简单了：
+但是用StreamPunk的增量更新就简单了：
 
 - 启动时先做一次全量序列化，写入 `snapshot.bin`（基准快照）
 - 运行中所有数据变更产生的增量指令，直接 append-only 追加写入 `delta.bin`
@@ -352,8 +373,7 @@ shadow.items.append("sword");     // 自动记录 APPEND items
 
 ---
 
-别以为踩完这个坑就没事了。  
-过了俩月，更糟的事发生了：服务器被黑客入侵，拖走了硬盘上所有数据。
+后来又过了俩月，更糟的事发生了：服务器被黑客入侵，拖走了硬盘上所有数据。
 
 你吓得一身冷汗——玩家数据要是泄露了，这游戏就别开了。  
 结果等安全团队分析完，你松了一口气：黑客拖走的是 `delta.bin`，里面全是 `ADD health = +30`、`SET name = "Bob"`、`APPEND items = "sword"` 这样的相对操作，根本没有任何绝对值。
@@ -364,19 +384,13 @@ shadow.items.append("sword");     // 自动记录 APPEND items
 背包里原本有什么？不知道。  
 一堆 `+30`、`-5` 没有任何意义。
 
-增量更新天然只存变化量，相当于自带了一层"差分加密"——不需要你对增量本身做复杂加密，靠数据格式本身就保护了敏感信息。
-
-**SPOI 增量更新——不只是省带宽，断电不丢数据，被拖库也不怕。**
+增量更新天然只存变化量，相当于自带了一层弱保护。
 
 ---
 
-### 钻石段位：开发阶段类型天天改，能不能不每次重编译？
+前面说的都很好，但有个问题：开发阶段类型天天加字段、改结构，每次改完 C++ 都要重跑 sp-gen，然后 Python/TS/Go 客户端全都要重新拉代码、重新编译、重新部署。
 
-前面说的都很好，但有个问题：开发阶段类型天天加字段、改结构，每次改完 C++ 都要重跑 sp-gen，然后 Python/TS/Go 客户端全都要重新拉代码、重新编译、重新部署——策划同学在旁边等得不耐烦了："我就加个测试字段，能不能快点？"
-
-OK，满足你。
-
-### 解决办法：StreamPunk的动态 Schema 模式——类型不用预生成，运行时自动适配
+### StreamPunk的动态 Schema 模式——类型不用预生成，运行时自动适配
 
 C++ 端：
 
@@ -394,773 +408,595 @@ obj = reader.read_any()  # 直接读出对象，自动适配新字段
 print(obj.name, obj.level, obj.new_field)  # 新字段自动有了
 ```
 
-| 场景      | 预生成代码模式          | 动态 Schema 模式   |
-| --- | --- | --- |
-| C++ 加字段 | 重跑 sp-gen，重编译客户端 | 重发 Schema，自动适配 |
-| 类型安全    | 编译期检查            | 运行时检查          |
-| 性能      | 最优               | 稍慢（可接受）        |
-| 适合阶段    | 生产环境，类型稳定        | 开发调试，快速迭代      |
-
-**动态 Schema——开发阶段怎么快怎么来，上线了再切回预生成模式保安全。**
-
-> 完整代码见 `examples/03-dynamic-schema/`
-
----
-
-## 所以，StreamPunk 到底是什么？
-
-用了 StreamPunk，你只需要用 C++ 定义好数据类型。  
-剩下的——序列化、JSON、深拷贝、ORM、多语言类型同步、跨语言内存查询、字段级增量更新——StreamPunk 全包了。
-
-从简单到复杂，按需使用：
-
-| 你想...                          | 怎么做                               |  难度 |
-| --- | --- | :-: |
-| C++ 里序列化/JSON/深拷贝不想手写          | 继承 `Base` + `UseData`，一个宏搞定       |  简单 |
-| 实时查内存用 SPOI，复杂历史数据落库用 ORM      | 自动生成 SQL，同步到 MySQL，两个工具配合用        |  简单 |
-| C++ 类型要给 Python/TS/Go 用，不想手写多份 | `sp-gen` 自动生成 7 语言代码              |  中等 |
-| 多语言程序之间想实时查对方内存数据              | SPOI 查询协议，二进制发指令                  |  较难 |
-| 省带宽 + 断电不丢数据 + 被拖库也不怕          | SPOI Shadow 增量更新 + WAL 持久化 + 差分加密 |  较难 |
-| 开发阶段类型天天改，懒得每次重生成              | 动态 Schema 运行时自动适配                 |  中等 |
-
-## 核心能力详解  
-| 能力              | 说明                                                             | 适用场景                                    |
-| --- | --- | --- |
-| **跨语言 SPOI 查询** | 任何语言构建查询指令，发送给其他语言执行并返回结果；内存直查，比 SQL 快                         | 多语言程序互相实时查询、简单过滤/排序/聚合、实时排行榜            |
-| **ORM SQL 生成**  | 从 C++ 类型自动生成 CREATE/INSERT/UPDATE 语句；和 SPOI 配合，实时数据内存查，历史数据落库查 | 复杂联表查询、历史数据分析、充值流水统计、需要落盘到 MySQL/SQLite |
-| **跨语言增量更新**     | 字段级 SET/ADD/APPEND/REMOVE；全量快照+增量追加实现 WAL 断电安全；增量只存相对值天然差分加密   | 游戏状态同步、实时协作编辑、实时数据持久化、防数据泄露             |
-| **JSON 支持**     | C++ 类型自动生成 toJson/fromJson                                     | 调试、日志、与 REST API 对接                     |
-| **二进制序列化**      | 紧凑的小端序二进制格式，各语言互通                                              | 网络传输、持久化全量快照                            |
-| **深拷贝**         | 自动追踪对象引用，避免循环引用和重复拷贝                                           | 快照、状态回滚                                 |
 
 
-**适用场景**：游戏服务端、实时协作工具、IoT 数据交换、微服务跨语言通信——任何需要 C++ 定义数据模型、多语言客户端实时同步的场景。
+## 为什么需要它
 
-> **AI 开箱即用**：  
-> 本项目包含 14 个 AI Skill 文档，覆盖类型定义、代码生成、SPOI 查询和各语言集成。  
-> 使用支持 Skill 机制的 AI 编程助手（如 Cursor、Trae）时，AI 会自动加载这些 Skill，无需查阅文档即可正确编写 StreamPunk 代码。  
-> [详见 AI 辅助开发](#ai-辅助开发)  
-
-## 与现有方案对比
-
-| 能力               | StreamPunk | Protobuf | FlatBuffers | cereal |
-| --- | :---: | :---: | :---: | :---: |
-| 二进制序列化           |      ✅     |     ✅    |      ✅      |    ✅   |
-| JSON 互转          |      ✅     |     ✅    |      ✅      |    ✅   |
-| 深拷贝（对象身份追踪）      |      ✅     |     ❌    |      ❌      |    ❌   |
-| 编译期类型描述符         |      ✅     |     ❌    |      ✅      |    ❌   |
-| ORM 自动建表 / CRUD  |      ✅     |     ❌    |      ❌      |    ❌   |
-| 内存管道式查询（35 种操作码） |      ✅     |     ❌    |      ❌      |    ❌   |
-| 跨语言代码生成          |   ✅ 8 语言   |   ✅ 主流   |     ✅ 主流    |    ❌   |
-| 零外部依赖            |      ✅     |     ❌    |      ❌      |    ✅   |
-| Header-only      |      ✅     |     ❌    |      ✅      |    ✅   |
-| 可以在 C++ 中直接定义类型  |      ✅     |     ❌    |      ❌      |    ✅   |
-| Schema 演化        |      ❌     |     ✅    |      ✅      |    ❌   |
-
-### 设计亮点
-
-- **一次定义，七种产出**：X 宏定义一次，自动获得序列化、深拷贝、类型描述符、JSON、ORM、SPOI 查询代理、跨语言代码生成。
-- **SPOI 管道式查询协议**：35 个操作码，覆盖 filter/sort/select/take/distinct/count/reduce/enumerate/chunk 等，相当于把 C++ `<ranges>` 装进二进制协议。
-- **编译期类型描述符**：`TypeDesc<T>` 纯 `constexpr` 递归拼接，零运行时开销。
-- **内存直查**：SPOI 直接操作内存对象图，不走 SQL 解析器。
-- **指针引用追踪**：`shared_ptr`/`weak_ptr`/`unique_ptr`/裸指针的序列化身份追踪，避免循环引用和重复序列化。
-- **提取器 / 生成器分离**：sp-gen 是预编译二进制，改类型只需重编译提取器，sp-gen 本身无需重编译。
-
----
-
-## 架构特点
-
-StreamPunk 的核心理念是 **C++ 端定义，其他语言自动生成**。整个流程分为两个阶段：
-
-```mermaid
-flowchart TD
-    subgraph 阶段一["阶段一：提取元数据（类型变更时执行）"]
-        A["C++ 端：定义数据类型（UseData 宏）"] --> B["重新编译「元数据提取器」程序"]
-        B --> C["运行提取器 → 生成 temp/stream-punk-meta.bin"]
-    end
-    subgraph 阶段二["阶段二：代码生成（每次改完类型后执行）"]
-        D["sp-gen（预编译的二进制，无需重编译）"]
-        D --> E["读取 temp/stream-punk-meta.bin"]
-        E --> F["数据类型：sp-gen ts / py / java / go / ..."]
-        E --> G["SPOI 查询 Builder：sp-gen spoi-ts / spoi-py / ..."]
-        E --> H["SPOI 执行器注册表：sp-gen spoi-py-exec / ..."]
-        F --> I["各语言获得：类型定义 + 查询能力 + 执行能力"]
-        G --> I
-        H --> I
-    end
-    C --> D
-```
-
-**关键：sp-gen 只需编译一次，不会随类型变更而重编译。** 它运行时从 `temp/stream-punk-meta.bin` 读取类型信息，而元数据文件由独立的「元数据提取器」程序生成。
-
-**改了 C++ 类型 → 重编译提取器 + 重跑 sp-gen → 所有语言自动同步，编译报错提醒遗漏。**
-
----
-
-## 快速开始
-
-### 环境准备
-
-```bash
-git clone https://github.com/aochenxiao/stream-punk.git
-cd stream-punk
-.\scripts\setup.ps1          # 一键安装依赖 + 编译工具 + 编译所有示例
-```
-
-### 手动验证（30 秒）
-
-复制以下代码，编译运行，输出 `Hello StreamPunk` 即表示安装成功：
+**C++ 里定义一个结构体，代价远不止一个结构体。** 存盘要写二进制序列化，打日志要写 `toJson()`，做快照回滚要写深拷贝（还得处理指针循环引用），落数据库要写 CREATE TABLE 和 CRUD。每加一个字段，这些地方全都要改，漏一处就是 Bug。
 
 ```cpp
-#include <stream-punk/StreamPunk.hpp>
-
-struct Test : public Base {
-    #define Xt_Test(X__) X__(std::string, msg, "Hello StreamPunk")
-    UseData(Test);
-};
-
-int main() {
-    INIT_StreamPunk();
-    Test t;
-    std::cout << t.msg << std::endl;
-}
-```
-
-### 一键验证
-
-```bash
-.\scripts\run-all.ps1        # 一键跑通所有示例
-```
-
----
-
-## 项目结构
-
-详细的项目目录树见 [PROJECT\_STRUCTURE.md](./PROJECT_STRUCTURE.md)。
-
-### 关键目录速览
-
-| 目录                     | 用途                                                           |
-| --- | --- |
-| `include/stream-punk/` | Header-only 核心库，复制到你的 C++ 项目即可用                              |
-| `tools/sp-gen/`        | 统一代码生成器（跨语言），读取元数据 .bin 生成各语言代码                              |
-| `runtimes/`            | 各语言运行时文件，手动复制到目标项目                                           |
-| `skills/`              | AI 辅助技能文档——共 14 个 `SKILL.md`，覆盖 C++ 类型定义、sp-gen、SPOI、7 种语言集成 |
-| `examples/`            | 14 个场景示例，从纯 C++ 序列化到多语言微服务网格                                 |
-| `scripts/`             | `setup.ps1` 一键安装，`run-all.ps1` 一键跑所有示例                       |
-
----
-
-## AI 辅助开发
-
-`skills/` 目录下包含 **14 个 AI Skill 文档**（`SKILL.md`），每个覆盖 StreamPunk 的一个核心模块。使用支持 Skill 机制的 AI 编程助手时，这些 Skill 会被自动加载，帮助 AI 准确地理解和使用 StreamPunk。
-
-> 如果你使用 **Cursor**、**Trae** 或其它支持 Skill 的 AI 编程助手，打开本项目后，AI 即可自动识别这些 Skill。无需手动查阅文档，直接描述需求，AI 就能生成正确的代码。
-
-| Skill                      | 覆盖内容                                     |
-| --- | --- |
-| `stream-punk-project-init` | 新建 StreamPunk 项目、CMake 配置、类型定义、sp-gen 集成 |
-| `stream-punk-cpp-types`    | `UseData` 宏、`Base` 继承、字段定义规范             |
-| `stream-punk-meta-extract` | 元数据提取器编译与运行、`.bin` 文件生成                  |
-| `stream-punk-sp-gen`       | sp-gen 命令用法、各语言代码生成                      |
-| `stream-punk-spoi`         | SPOI 操作码、查询 Builder API、执行器注册            |
-| `stream-punk-py`           | Python 运行时集成、类型映射、SPOI 组件                |
-| `stream-punk-ts`           | TypeScript 运行时集成、类型映射、SPOI 组件            |
-| `stream-punk-js`           | JavaScript 运行时集成、类型映射、SPOI 组件            |
-| `stream-punk-go`           | Go 运行时集成、类型映射、SPOI 组件                    |
-| `stream-punk-rust`         | Rust 运行时集成、类型映射、SPOI 组件                  |
-| `stream-punk-java`         | Java 运行时集成、类型映射、SPOI 组件                  |
-| `stream-punk-kotlin`       | Kotlin 运行时集成、类型映射、SPOI 组件                |
-
----
-
-## 使用方式详解
-
-| 适合场景             | 一句话                           |
-| --- | --- |
-| 纯 C++ 序列化        | 继承 `Base`，`UseData` 宏，完事      |
-| C++ 服务端 + 多语言客户端 | 跑 sp-gen，自动生成各语言代码            |
-| 跨语言实时查询          | 构建 SPOI 指令，发二进制流过去查           |
-| 字段级增量更新          | Shadow 代理，自动生成 SET/ADD/APPEND |
-| 类型频繁变化           | 发 Schema JSON，运行时动态适配         |
-
-### 纯 C++ 项目
-
-适合：只需要序列化、JSON、深拷贝的 C++ 项目。
-
-```cpp
-#include <stream-punk/StreamPunk.hpp>
-#include <stream-punk/StreamPunkJson.hpp>
-
 struct Player : public Base {
     #define Xt_Player(X__) \
     X__(std::string, name, "") \
     X__(i32, level, 1) \
-    X__(f64, health, 100.0)
+    X__(f64, health, 100.0) \
+    X__(vector<string>, items, {})
     UseData(Player);
     UseDataJson(Player);
 };
 
 int main() {
     INIT_StreamPunk();
+    Player p{"Alice", 42, 88.5, {"sword", "shield"}};
 
-    Player p{"Alice", 42, 88.5};
-
-    // 二进制序列化
     std::stringstream ss;
-    O{ss} << p;
+    O{ss} << p;            // 二进制序列化
     Player p2; I{ss} >> p2;
 
-    // JSON
-    std::cout << p.toJson() << std::endl;
-
-    // 深拷贝
-    DeepCopier c; Player p3;
+    std::cout << p.toJson();          // JSON
+    DeepCopier c; Player p3;          // 深拷贝（自动追踪指针）
     deepCopy(c, p3, p); c.clear();
 }
 ```
 
-> 完整代码见 `examples/01-basic-cpp/`
-
-### C++ 跨语言（预生成代码模式）
-
-适合：C++ 服务端 + 其他语言客户端，类型固定，享受编译期类型安全。
-
-**通用流程（7 种语言均适用）：**
-
-```text
-1. 在 C++ 端用 UseData 宏定义类型
-2. 编译运行元数据提取器 → 生成 temp/stream-punk-meta.bin
-3. sp-gen -t <语言> -p <输出路径>   → 生成目标语言类型代码
-   （使用 -m <path> 可指定非默认路径的元数据文件）
-4. 复制 runtimes/<语言>/ 运行时文件到目标项目
-5. 目标语言：import 使用，编译期类型检查
-```
-
-**各语言具体命令：**
-
-| 语言         | 数据类型生成                               | 运行时目录              |
-| --- | --- | --- |
-| TypeScript | `sp-gen -t ts -p ./data.ts`          | `runtimes/ts/`     |
-| JavaScript | 使用 TS 生成后编译为 JS                      | `runtimes/js/`     |
-| Python     | `sp-gen -t py-meta -p ./data.py`     | `runtimes/py/`     |
-| Java       | `sp-gen -t java-meta -p ./Data.java` | `runtimes/java/`   |
-| Go         | `sp-gen -t go-meta -p ./data.go`     | `runtimes/go/`     |
-| Rust       | `sp-gen -t rust-meta -p ./data.rs`   | `runtimes/rust/`   |
-| Kotlin     | `sp-gen -t kotlin-meta -p ./Data.kt` | `runtimes/kotlin/` |
-
-**跨语言类型映射：**
-
-| C++           | TS/JS    | Python      | Java         | Go      | Rust         | Kotlin          |
-| --- | --- | --- | --- | --- | --- | --- |
-| `i32`         | number   | int         | int          | int32   | i32          | Int             |
-| `i64`         | bigint   | int         | long         | int64   | i64          | Long            |
-| `f64`         | number   | float       | double       | float64 | f64          | Double          |
-| `string`      | string   | str         | String       | string  | String       | String          |
-| `vector<T>`   | Array<T> | list[T]     | ArrayList<T> | []T     | Vec<T>       | MutableList<T>  |
-| `map<K,V>`    | Map<K,V> | dict        | HashMap<K,V> | map[K]V | HashMap<K,V> | MutableMap<K,V> |
-| `optional<T>` | `T \| null` | Optional[T] | T (nullable) | *T      | Option<T>    | T?              |
-
-### 跨语言 SPOI 查询
-
-适合：**需要多语言之间实时、动态地互相查询数据**的场景。
-
-SPOI（StreamPunk Operation Instruction）是 StreamPunk 的统一操作指令协议。**任何语言**都可以构建 SPOI 指令流（查询方），发送给**任何其他语言**执行（被查询方），全程只需传递二进制字节流，无需共享内存或序列化整个对象。
-
-#### 查询方：构建 SPOI 指令
-
-各语言通过 sp-gen 生成 SPOI builder，提供类型安全的查询链式 API。以 Python 为例：
+**其他语言要读这份数据时**，不必再维护一份 `.proto`，也不必为每个查询写一个 HTTP 接口：
 
 ```bash
-# 生成 Python SPOI 查询 builder
-sp-gen -t spoi-py -p ./client/spoi_builder.py
+sp-gen -t py-meta -p ./data.py     # 一条命令，Python 拿到一模一样的类型
 ```
 
-```python
-from spoi_builder import SpoiQuery, Cmp, SpoiTestPlayer as P
+**要查 C++ 内存里的实时数据时**，不必把整个对象图序列化发过去——发一条二进制查询指令，对面查完只回结果：
 
-# 构建查询：Player 中 level > 10 的，按 score 降序，取前 5 名
+```python
 query = SpoiQuery("Player") \
     .filter_i32(P.level, Cmp.GT, 10) \
     .sort(P.score, ascending=False) \
     .take(5) \
-    .build()  # 返回 bytes → 通过 TCP/WebSocket 发送给 C++ 服务端
+    .select(P.name) \
+    .build()          # bytes → TCP / WebSocket 发给 C++，只回 5 个名字
 ```
 
-所有 7 种非 C++ 语言均支持 SPOI 查询 builder 生成，详见 [sp-gen 统一命令](#sp-gen-统一命令)。
+**只改了一个字段时**，也不必重发整个对象：
 
-#### 被查询方：执行 SPOI 指令
+```cpp
+auto shadow = sp::spoi(player, deltaStream);
+shadow.name = "Bob";              // 自动记录 SET name
+shadow.health += 10;              // 自动记录 ADD health
+shadow.items.append("sword");     // 自动记录 APPEND items
+```
 
-Python、TypeScript、JavaScript 可以作为 SPOI 服务端，接受来自其他语言的查询指令并执行：
+这就是 StreamPunk 的三层价值：**同一份类型定义，向下管住 C++ 的样板代码，向外同步到 7 种语言，向上提供内存级查询与增量同步。**
+
+> 关于宏与继承：这是 C++20 下的工程折中，X 宏在编译期展开，零运行时开销。
+> C++26 的静态反射版已经在 `examples/26-reflection/` 与 `include/stream-punk-reflection/` 里，
+> 用 `-DBUILD_SP26_REFLECTION=ON` 打开（需要 GCC 16+）。等编译器生态跟上，宏会退场。
+
+## 快速开始
+
+### 依赖
+
+- CMake 3.20+
+- vcpkg（manifest 模式，自动装 doctest / cxxopts 等）
+- MSVC 2022 / GCC 12+ / Clang 16+
+- Node.js 仅在你修改 Web 前端时需要
+
+### 编译
 
 ```bash
-# 生成执行器注册表 + 复制运行时
-sp-gen -t spoi-py-exec -p ./client/stream_punk_registry.py
-cp runtimes/py/spoi_executor.py ./client/
+git clone https://github.com/jinyunnuan/stream-punk.git
+cd stream-punk
+vcpkg install
+
+cmake -B build -S . \
+  -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+  -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF
+cmake --build build --config Release
+```
+
+PowerShell 里写成 `-DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"`。
+不传 toolchain 时 CMake 找不到 vcpkg 装的依赖。
+
+产物位置（Visual Studio 生成器多一层 `Release/`，Ninja / Make 没有）：
+
+| 产物 | 路径 |
+| --- | --- |
+| `sp-type` | `build/tools/sp-type/Release/sp-type.exe` |
+| `sp-type-gui` | `build/tools/sp-type-gui/Release/sp-type-gui.exe` |
+| `sp-migrate` | `build/tools/sp-migrate/Release/sp-migrate.exe` |
+| `sp-gen` | `build/Release/sp-gen.exe` |
+
+### 第一条命令：建一个类型
+
+```bash
+mkdir demo && cd demo
+sp-type init
+sp-type add player --class game::Player
+sp-type field add player name  --type std::string --default '""'
+sp-type field add player level --type sp::i32      --default 0
+sp-type render
+sp-type check
+sp-type version publish player --version 1
+```
+
+`generated/` 下会得到 `player.fields.inc`、`player.typedesc.inc`、`player.typeid.inc`、`registry.gen.hpp`，按 `docs/sp-type-guide.md` 的写法接进你的 C++ 结构体即可。
+
+### 打开图形工作台
+
+```bash
+sp-type-gui --root D:/path/to/your/scheme --port 18083
+# 浏览器打开 http://127.0.0.1:18083
+```
+
+工作台是给**人**用的操作台：左栏方案列表、中间字段编辑（拖拽排序、拖拽列宽）、右侧提案与版本。Agent 走命令行走 MCP/CLI，两边改的是同一份 `registry/`。
+
+> `--port` 不写时默认 18081；该端口常被其它服务占用，建议显式指定。
+
+## 四个命令行工具
+
+| 工具 | 职责 | 典型命令 |
+| --- | --- | --- |
+| `sp-type` | 类型登记表：身份、字段、版本、保护策略、生成物 | `sp-type add / field add / render / check / version publish` |
+| `sp-gen` | 跨语言代码生成：读元数据，产出 7 种语言代码 | `sp-gen -t py-meta -p ./data.py` |
+| `sp-type-gui` | 本地 Web 工作台 + HTTP/JSON 接口 | `sp-type-gui --root . --port 18083` |
+| `sp-migrate` | 旧数据按版本快照迁移 | `sp-migrate --help` |
+
+三个工具的边界很重要：
+
+- `sp-type` 管**类型定义**，改的是 `registry/`（`types/*.json`、`versions/*.json`、`config.json`）。
+- `sp-gen` 管**代码生成**，只读元数据，不碰登记表。
+- `sp-migrate` 管**数据迁移**，读的是版本快照。
+
+## 核心能力
+
+| 能力 | 说明 | 适用场景 |
+| --- | --- | --- |
+| **二进制序列化** | 紧凑小端序，多语言互通，指针身份追踪 | 网络传输、全量快照 |
+| **JSON 互转** | 自动 `toJson` / `fromJson` | 调试、日志、REST 对接 |
+| **深拷贝** | 自动处理 `shared_ptr` / `weak_ptr` / `unique_ptr` / 裸指针，避免循环引用 | 快照、状态回滚 |
+| **跨语言代码生成** | C++ 类型 → TS/JS/Py/Go/Rust/Java/Kotlin | 客户端类型同步 |
+| **SPOI 内存查询** | 36 个操作码，filter/sort/select/take/distinct/count/reduce/group… | 实时排行榜、在线玩家、房间状态 |
+| **增量更新（Shadow）** | 字段级 SET/ADD/APPEND/REMOVE，配合快照即 WAL | 状态同步、协作编辑、断电恢复 |
+| **动态 Schema** | 运行时加载 Schema，不预生成代码 | 开发期、对接未知设备 |
+| **ORM SQL** | 自动生成建表与 CRUD | 历史统计、联表查询 |
+| **类型治理（sp-type）** | typeId 分配、墓碑不复用、版本快照、字段保护策略、审计 | 多人协作、长周期项目 |
+
+## 与现有方案对比
+
+| 能力 | StreamPunk | Protobuf | FlatBuffers | cereal |
+| --- | :---: | :---: | :---: | :---: |
+| 二进制序列化 | ✅ | ✅ | ✅ | ✅ |
+| JSON 互转 | ✅ | ✅ | ✅ | ✅ |
+| 深拷贝（对象身份追踪） | ✅ | ❌ | ❌ | ❌ |
+| 编译期类型描述符 | ✅ | ❌ | ✅ | ❌ |
+| ORM 自动建表 / CRUD | ✅ | ❌ | ❌ | ❌ |
+| 内存管道式查询（36 操作码） | ✅ | ❌ | ❌ | ❌ |
+| 跨语言代码生成 | ✅ 7 种前端语言 | ✅ 主流 | ✅ 主流 | ❌ |
+| 类型登记 / 版本快照 / 字段保护 | ✅ | ⚠️ 仅 schema 版本 | ⚠️ | ❌ |
+| 零外部依赖 | ✅ | ❌ | ❌ | ✅ |
+| Header-only | ✅ | ❌ | ✅ | ✅ |
+| 在 C++ 中直接定义类型 | ✅ | ❌ | ❌ | ✅ |
+
+## 架构：两次生成，各自独立
+
+```mermaid
+flowchart TD
+    subgraph 一["① 类型定义与登记"]
+        A["C++ 结构体（UseData 宏）"] --> B["sp-type add / field add"]
+        B --> C["registry/types/*.json<br/>registry/versions/*.json"]
+        C --> D["sp-type render"]
+        D --> E["generated/*.inc + registry.gen.hpp"]
+    end
+    subgraph 二["② 跨语言生成"]
+        F["元数据提取器（#include 你的类型头文件）"] --> G["temp/stream-punk-meta.bin"]
+        G --> H["sp-gen（预编译二进制）"]
+        H --> I["7 种语言：类型 / SPOI Builder / 执行器注册表"]
+    end
+    E --> A
+```
+
+两条主线各自独立：
+
+1. **类型定义线**：`sp-type` 维护登记表，`render` 产出 C++ 侧片段（typeId、描述符、字段定义），保证身份稳定、版本可追溯。
+2. **代码生成线**：元数据提取器读取真实 C++ 类型，产出 `.bin`；`sp-gen` 只读 `.bin` 生成各语言代码。
+
+**关键点：`sp-gen` 是预编译二进制，不会随类型变更重编译。** 需要重编译的只有元数据提取器（它 `#include` 了你的类型头文件）。元数据由 C++ 编译器生成，所以只要代码编译通过，元数据就不会出现文本解析器那种"解析错但没人发现"的问题。
+
+## 类型治理：sp-type
+
+多人协作、长周期项目里，"结构体定义"迟早会变成"谁在什么时候把哪个字段改成了什么"的问题。`sp-type` 把这件事变成可审计的数据：
+
+1. **身份**：每个类型有 `typeId`，每个字段有 `objectId`；删掉的类型和字段进墓碑，**ID 永不复用**。
+2. **改名不迁移数据**：改类名时 `key` / `typeId` 不变，旧类名进 `aliases`，老数据照样能读。
+3. **版本是显式的**：`field add` 只改当前工作字段，要冻结成版本必须 `version publish`。版本快照不可变。
+4. **删字段要理由**：`field remove` 不加 `--allow-drop` 一律拒绝。
+5. **保护策略**：类型或字段可以设 `allow` / `ask` / `deny`。`ask` 的变更必须先 `protect propose`，再由人 `protect approve` 拿到一次性令牌。
+6. **审计**：所有写操作都走同一条路径（拼 JSON → 调 CLI 子进程），留下 operator / reason。
+7. **可自检**：`sp-type check` 校验 typeId 唯一、key 唯一、墓碑不复用、生成物是否最新（有问题退出码 3）。
+8. **试运行与机器可读**：所有写命令支持 `--dry-run`，全局 `--json` 输出机器可读结果。
+
+除了命令，也可以用 `sp-type-gui` 打开工作台：拖拽字段排序、拖拽列宽、提案审批都在图形界面里做，改的是同一份 `registry/`。
+
+完整命令与规则见 [`docs/sp-type-guide.md`](./docs/sp-type-guide.md)。
+
+## 数据定义的版本控制
+
+"版本控制"在 StreamPunk 里分两层，各自解决不同的问题，不要混用：
+
+| 层 | 管什么 | 做什么 | 工具 |
+| --- | --- | --- | --- |
+| 类型定义 | 结构体长什么样 | 记录字段增删改、冻结快照、约束谁能改 | `sp-type` |
+| 数据本体 | 已经写进磁盘/网络的字节 | 把旧结构的数据读成新结构 | `StreamPunkVersion.hpp` + `sp-migrate` |
+
+### 第一层：类型定义版本（sp-type）
+
+登记表分两部分：
+
+- `registry/types/<key>.json` —— **工作副本**，`field add` / `field rename` / `field set-type` 改的是它。
+- `registry/versions/<key>/<N>.json` —— **已发布快照**，只追加、不覆盖。
+
+字段编辑**不会**自动升版本，必须显式发布：
+
+```bash
+sp-type version preview player --from 1   # 看清将发生什么
+sp-type version publish player --version 2
+```
+
+`version preview` 会直接告诉你两类影响：
+
+```text
+将填默认值（新增字段）: level
+将丢弃（删除字段，需要 --allow-drop）: old_flag
+```
+
+`publish` 在写盘前做五条校验，任一失败都不落文件：
+
+1. 版本号必须连续（首次为 `1`，之后必须等于「最新 + 1」）。
+2. 父版本必须存在（首次发布的 `parentVersion` 为 `0`）。
+3. 相对父版本删掉的字段，必须逐个出现在 `--allow-drop` 里。
+4. 字段类型变化必须有内置安全转换（如整数加宽），或写在 `--convert <field>=<Rule>` 里。
+5. 声明了 `--allow-drop` / `--convert` 但没有对应变化，只警告，不失败。
+
+几个容易踩的点：
+
+- **改名不需要声明**——同位置、同类型、同默认值的旧名 → 新名会被识别成改名。但**改名同时改类型或默认值会退化成“删一个 + 加一个”**，这时就得 `--allow-drop`。
+- **快照不可变**——发布后再改字段只是改工作副本，历史版本不受影响，下一次发布才是 `N+1`。
+- **身份永不复用**——`typeId` 和字段 `objectId` 进了墓碑就不再分配，所以老数据不会读到错误的新类型。
+- **改类名不动身份**——`key` / `typeId` 不变，旧类名进 `aliases`，因此不需要迁移数据。
+- **工作副本有未发布改动是正常状态**——`sp-type check` 只提示，不算失败；它校验的是 `currentVersion` 与最新快照是否一致、`typeId` 是否唯一、生成物是否最新。
+
+### 第二层：数据本体版本（StreamPunkVersion）
+
+类型定义改了，磁盘上的老数据还在。`StreamPunkVersion.hpp` 用数据头里的 `structVer` 标记结构版本，并提供双向迁移：
+
+```cpp
+#include "stream-punk/StreamPunkVersion.hpp"
+
+// V1Player（structVer=1）→ V2Player（structVer=2），也支持反向
+```
+
+`examples/22-version-evolution/` 覆盖了全套变更：加字段、删字段、字段改名、数值加宽/收窄、容器元素换算、`optional` 成员。
+
+迁移规则由登记表导出，交给 `sp-migrate` 使用：
+
+```bash
+sp-type export-meta --out versions.dat   # 把字段类型翻译成稳定的 desc 文本
+```
+
+### 登记表自身格式的迁移
+
+登记文件格式也有版本（当前 `schemaVersion 2`）。兼容策略是"读 v1 + v2，写总是 v2"，需要批量升级时：
+
+```bash
+sp-type migrate --dry-run   # 只报告计划
+sp-type migrate             # v1 → v2
+sp-type render              # 更新生成物
+```
+
+`migrate` 的保证：迁移前全量预检（登记表本身有错就一个文件都不写）、幂等（已是 v2 的不重写）、按文件名排序保证输出稳定。
+
+**一句话总结：`sp-type` 管"定义怎么变、谁批准的、变过哪些版本"，`StreamPunkVersion` + `sp-migrate` 管"老数据怎么读成新结构"。**
+
+## 使用方式
+
+| 场景 | 一句话 |
+| --- | --- |
+| 纯 C++ | 继承 `Base`，`UseData` 宏，完事 |
+| C++ 服务端 + 多语言客户端 | 跑 `sp-gen`，自动生成各语言代码 |
+| 跨语言实时查询 | 构建 SPOI 指令，发二进制流过去查 |
+| 字段级增量更新 | Shadow 代理，自动生成 SET/ADD/APPEND |
+| 类型频繁变化 | 发 Schema JSON，运行时动态适配 |
+| 类型要多人协作治理 | `sp-type` 登记表 + 工作台 |
+
+### 纯 C++ 项目
+
+见上面的 `Player` 示例，完整代码在 `examples/01-basic-cpp/`。
+
+### C++ 跨语言（预生成代码模式）
+
+```text
+1. C++ 端用 UseData 宏定义类型
+2. 编译运行元数据提取器 → temp/stream-punk-meta.bin
+3. sp-gen -t <语言> -p <输出路径>
+4. 复制 runtimes/<语言>/ 下的运行时文件到目标项目
+5. 目标语言 import 使用，编译期类型检查
+```
+
+| 语言 | 生成命令 | 运行时目录 |
+| --- | --- | --- |
+| TypeScript | `sp-gen -t ts -p ./data.ts` | `runtimes/ts/` |
+| JavaScript | 由 TS 生成后编译为 JS | `runtimes/js/` |
+| Python | `sp-gen -t py-meta -p ./data.py` | `runtimes/py/` |
+| Java | `sp-gen -t java-meta -p ./Data.java` | `runtimes/java/` |
+| Go | `sp-gen -t go-meta -p ./data.go` | `runtimes/go/` |
+| Rust | `sp-gen -t rust-meta -p ./data.rs` | `runtimes/rust/` |
+| Kotlin | `sp-gen -t kotlin-meta -p ./Data.kt` | `runtimes/kotlin/` |
+
+**跨语言类型映射：**
+
+| C++ | TS / JS | Python | Java | Go | Rust | Kotlin |
+| --- | --- | --- | --- | --- | --- | --- |
+| `i32` | number | int | int | int32 | i32 | Int |
+| `i64` | bigint | int | long | int64 | i64 | Long |
+| `f64` | number | float | double | float64 | f64 | Double |
+| `string` | string | str | String | string | String | String |
+| `vector<T>` | Array&lt;T&gt; | list[T] | ArrayList&lt;T&gt; | []T | Vec&lt;T&gt; | MutableList&lt;T&gt; |
+| `map<K,V>` | Map&lt;K,V&gt; | dict | HashMap&lt;K,V&gt; | map[K]V | HashMap&lt;K,V&gt; | MutableMap&lt;K,V&gt; |
+| `optional<T>` | T \| null | Optional[T] | T（可空） | *T | Option&lt;T&gt; | T? |
+
+### 跨语言 SPOI 查询
+
+任何语言都能构建查询指令，任何语言都能作为被查询方执行，全程只传二进制字节流：
+
+```python
+# 生成查询 builder
+# sp-gen -t spoi-py -p ./spoi_builder.py
+from spoi_builder import SpoiQuery, Cmp, SpoiTestPlayer as P
+
+query = SpoiQuery("Player") \
+    .filter_i32(P.level, Cmp.GT, 10) \
+    .sort(P.score, ascending=False) \
+    .take(5) \
+    .build()
 ```
 
 ```python
-from stream_punk_registry import TYPE_REGISTRY
+# 作为被查询方：生成执行器注册表并复制运行时
+# sp-gen -t spoi-py-exec -p ./registry.py
+from registry import TYPE_REGISTRY
 from spoi_executor import SpoiExecutor
 
-executor = SpoiExecutor(TYPE_REGISTRY)
-result = executor.execute(players, instruction_bytes)  # 执行任意语言发来的 SPOI 指令
+result = SpoiExecutor(TYPE_REGISTRY).execute(players, instruction_bytes)
 ```
 
-> 完整代码见 `examples/08-spoi-cross-lang/` 和 `examples/09-spoi-cross-lang-all/`
+完整代码见 `examples/07-spoi/`、`examples/08-spoi-cross-lang/`、`examples/09-spoi-cross-lang-all/`。
 
-### SPOI 增量更新（Shadow 模式）
-
-适合：**需要字段级增量更新，而非全量序列化**的场景。
-
-在 C++ 端，可以通过 SPOI Shadow 代理进行字段级增量更新：
+### 增量更新（Shadow 模式）
 
 ```cpp
 #include <stream-punk/StreamPunkSPOIShadow.hpp>
 
-std::stringstream deltaStream;
-auto shadow = sp::spoi(player, deltaStream);
-
-shadow.name = "Bob";      // 字段赋值 → 自动缓冲 SET 指令
-shadow.score += 10;       // 数值增量 → 自动缓冲 ADD 指令
-shadow.items.append("sword"); // 容器追加 → 自动缓冲 APPEND 指令
-// shadow 析构时自动将所有指令写入 deltaStream
+std::stringstream delta;
+auto shadow = sp::spoi(player, delta);
+shadow.name = "Bob";            // SET
+shadow.health += 10;            // ADD
+shadow.items.append("sword");   // APPEND
+// shadow 析构时写入 delta，发给对端应用
 ```
 
-跨语言更新同样支持——其他语言通过 `SpoiUpdate` builder 构建更新指令，发送给 C++ 服务端执行。
+配合"全量快照 + 增量日志"，就是一套 WAL：断电重启先读快照再重放增量，最多丢最后几条未刷盘的记录。增量只存相对值，拖走日志也还原不出原始数据。
 
-> 完整代码见 `examples/08-spoi-cross-lang/`
+完整代码见 `examples/06-shadow-delta/`、`examples/17-wal-persistence/`。
 
-### 动态 Schema 解析（高级功能）
-
-适合：类型频繁变化、对接第三方系统、不想维护生成代码。
+### 动态 Schema
 
 ```text
-C++ 端：buildAllSchemas() → 发送 Schema JSON → 客户端用通用解析器解析
-Python 端：registry.load_schema(json) → reader.read_any() → 直接使用
+C++ 端：buildAllSchemas() → 发送 Schema JSON
+客户端：registry.load_schema(json) → reader.read_any()
 ```
 
-| 场景          | 预生成代码模式           | 动态 Schema 模式   |
+| 场景 | 预生成代码 | 动态 Schema |
 | --- | --- | --- |
-| C++ 新增字段    | 重跑 sp-gen，重新编译客户端 | 重发 Schema，自动适配 |
-| 对接未知 IoT 设备 | 需要头文件 → 重新生成      | 收到 Schema 即可   |
-| 类型安全        | 编译期               | 运行时            |
-| 适用场景        | 生产环境，类型稳定         | 开发调试，类型多变      |
+| C++ 加字段 | 重跑 sp-gen，重新编译客户端 | 重发 Schema，自动适配 |
+| 类型安全 | 编译期 | 运行时 |
+| 适用阶段 | 生产环境 | 开发调试、对接未知设备 |
 
-> 完整代码见 `examples/03-dynamic-schema/`
+完整代码见 `examples/03-dynamic-schema/`。
 
----
-
-## sp-gen 统一命令
-
-sp-gen 支持两类目标：**数据类型生成**（将 C++ 类型翻译为其他语言）和 **SPOI 查询生成**（跨语言 SPOI builder）。
-
-```bash
-sp-gen -t <目标> -p <输出路径> [-m <元数据文件路径>]
-```
-
-`-m` / `--meta` 指定元数据文件路径，默认值为 `temp/stream-punk-meta.bin`。仅对 `-meta` 和 `spoi-*` 目标生效。
-
-### 数据类型生成
-
-```bash
-sp-gen ts             # TypeScript
-sp-gen ts-meta        # TypeScript（从二进制元数据生成）
-sp-gen py             # Python
-sp-gen py-meta        # Python（从二进制元数据生成）
-sp-gen java           # Java
-sp-gen java-meta      # Java（从二进制元数据生成）
-sp-gen go-meta        # Go
-sp-gen rust-meta      # Rust
-sp-gen kotlin-meta    # Kotlin
-```
-
-### SPOI 查询生成
-
-```bash
-# SPOI 查询/更新 builder（所有 7 种非 C++ 语言）
-sp-gen spoi-ts        # TypeScript
-sp-gen spoi-py        # Python
-sp-gen spoi-java      # Java
-sp-gen spoi-go        # Go
-sp-gen spoi-rust      # Rust
-sp-gen spoi-kotlin    # Kotlin
-sp-gen spoi-js        # JavaScript
-
-# 指定自定义元数据文件
-sp-gen -t spoi-py -p ./builder.py -m ./my-meta.bin
-
-# SPOI 执行器注册表（让各语言成为被查询方）
-sp-gen spoi-py-exec   # Python
-sp-gen spoi-ts-exec   # TypeScript
-sp-gen spoi-js-exec   # JavaScript
-```
-
-### 二进制元数据：为什么能保证正确性？
-
-所有 `-meta` 和 `spoi-*` 模式都从二进制元数据文件读取类型信息。默认路径为 `temp/stream-punk-meta.bin`，可通过 `-m` 选项指定其他路径。该文件由一个独立的「元数据提取器」C++ 程序在编译期生成。
-
-**关键：sp-gen 是预编译的二进制，运行时读取 .bin 文件，不会随类型变更而重编译。** 需要重编译的只有元数据提取器（它 `#include` 了你的类型定义头文件）。
-
-**原理：**
+## 项目结构
 
 ```text
-customData.hpp 中写:
-  UseData(MyStruct, Base, (int, x), (string, name))
-
-         ↓ C++ 编译期宏展开（自动生成）
-
-MyStruct::_className   = "MyStruct"          ← 编译期常量
-MyStruct::_baseName    = "Base"              ← 编译期常量
-MyStruct::M::TypeList  = tuple<int, string>  ← 编译期类型元组
-MyStruct::_membersName = {"x", "name"}       ← 编译期数组
-TypeDesc<int>::v       = {1, ...}            ← 编译期 SpToken 数组
-TypeDesc<string>::v    = {50, ...}           ← 编译期 SpToken 数组
+include/stream-punk/        Header-only 核心库
+include/stream-punk-reflection/  C++26 反射版（可选）
+tools/
+  sp-type/                  类型登记表 CLI
+  sp-type-gui/              本地工作台（C++ HTTP 服务 + React 前端，构建时内嵌）
+  sp-gen/                   跨语言代码生成器
+  sp-migrate/               版本迁移
+runtimes/                   7 种语言的运行时文件（只含运行时本身）
+examples/                   24 个场景示例
+test/                       C++ 单元测试
+  runtimes/                 各语言运行时测试（脚本驱动，非构建依赖）
+docs/                       架构、指南、性能、部署文档
+skills/                     AI 技能：1 个主 SKILL.md + 20 份 references
+registry/                   demo 方案的登记表数据
+scripts/                    setup / run-all / export-source / run-runtime-tests
 ```
 
-**工作流程：**
+| 目录 | 用途 |
+| --- | --- |
+| `include/stream-punk/` | 复制到你项目即可用的头文件库 |
+| `tools/sp-gen/` | 读元数据 `.bin`，产出各语言代码 |
+| `tools/sp-type/` | 类型身份、版本、保护策略 |
+| `runtimes/` | 各语言运行时，手动复制到目标项目 |
+| `skills/` | AI 助手用的技能文档（`SKILL.md` 为路由表） |
+| `examples/` | 从纯 C++ 序列化到多语言微服务、图形化联机示例 |
+| `docs/` | 面向人的长文档：[教程](./docs/tutorial.md)、[架构](./docs/ARCHITECTURE.md)、[部署](./docs/DEPLOYMENT.md)、[性能](./docs/PERFORMANCE.md)、[sp-type 指南](./docs/sp-type-guide.md) |
 
-```text
-1. 在 C++ 端用 UseData 宏定义类型
-2. 重新编译元数据提取器（#include 了你的类型头文件）→ 运行 → 生成 temp/stream-punk-meta.bin
-3. 运行 sp-gen（无需重编译）→ 读取 .bin 文件 → 生成目标语言代码
-```
+## 构建与测试
 
-**整个流程由 C++ 编译器保证正确性**——编译通过，元数据就正确；编译报错，类型定义就有问题。无论用户写的类型定义有多复杂（模板嵌套、继承链、variant 等），都不会出现文本解析器那种解析错误。
-
----
-
-## 运行示例
-
-StreamPunk 包含多个**前后端分离**的可视化示例，由 C++ WebSocket 服务端 + 前端 SPA 组成。
-
-### 前置要求
-
-- **C++ 编译器**：Visual Studio 2022（已安装 C++ 桌面开发工作负载）
-- **Node.js 18+**：前端开发服务器需要，从 [nodejs.org](https://nodejs.org/) 下载
-- **npm**：随 Node.js 一同安装，用于安装前端依赖
-
-### 编译服务端
-
-确保已执行 `.\scripts\setup.ps1` 安装依赖，然后：
+### 编译测试
 
 ```bash
-# 在项目根目录执行
-cmake --build build --target stream-worms-server    # 示例 10：百战天虫
-cmake --build build --target whiteboard-server      # 示例 13：协同画板
-cmake --build build --target gomoku-server          # 示例 12：五子棋
-cmake --build build --target tank-battle-server     # 示例 14：坦克大战
-cmake --build build --target restaurant-server      # 示例 15：餐厅管理
+cmake -B build -S . \
+  -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+  -DBUILD_TESTS=ON
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-或一次性编译所有示例：
+测试的临时目录落在各测试可执行文件所在目录的 `./temp` 下（例如 `build/tools/sp-type/temp`），
+不读写系统临时目录——在不允许写 `%TEMP%` 的机器或容器里也能跑。需要换位置时设 `SP_TEST_TEMP_ROOT`。
+
+### 各语言运行时测试
+
+```powershell
+pwsh scripts/run-runtime-tests.ps1                 # 缺工具链的语言自动跳过
+pwsh scripts/run-runtime-tests.ps1 -Only py,java   # 只跑指定语言
+```
+
+这些测试历史上是手写的，部分用例的断言停留在旧 API 上，脚本默认跳过它们并列出原因，详见 [`test/runtimes/README.md`](./test/runtimes/README.md)。
+
+### 打开全部选项
+
+| 选项 | 默认 | 说明 |
+| --- | :-: | --- |
+| `BUILD_TOOLS` | ON | 编译 `sp-gen` |
+| `BUILD_EXAMPLES` | ON | 编译全部示例 |
+| `BUILD_TESTS` | OFF | 编译 C++ 测试 |
+| `BUILD_SP26_REFLECTION` | OFF | C++26 反射版，需要 GCC 16+ |
+| `STREAM_PUNK_ENABLE_INSTALL` | ON | 生成 install / export 规则 |
+
+### 修改 Web 前端
+
+构建产物已内嵌进 `tools/sp-type-gui/src/web_index.hpp`，普通 C++ 构建不需要 Node.js。只有改前端时才需要：
 
 ```bash
-cmake --build build
+cd tools/sp-type-gui/client
+npm ci
+npm run build
+node scripts/inline-to-hpp.mjs   # 重新生成 web_index.hpp
 ```
 
-### 运行各示例
+前端 HTML 会被拆成多段 raw string 内联——MSVC 对单个字符串字面量有大小上限，整块内联会编译失败。
 
-每个示例均需**先启动 C++ 服务端，再启动前端**。需要两个终端窗口：
+## 示例
 
-|  终端  | 用途                    |
-| :-: | --- |
-| 终端 1 | 运行 C++ 服务端（保持运行，不要关闭） |
-| 终端 2 | 运行前端开发服务器，然后在浏览器中打开页面 |
+`examples/` 下 24 个示例，分三类：
 
-#### 示例 10：StreamWorms（百战天虫）
+| 类型 | 示例 | 看点 |
+| --- | --- | --- |
+| 控制台（无外部依赖） | `01-basic-cpp`、`04-json`、`05-orm`、`06-shadow-delta`、`07-spoi`、`11-pod-demo`、`17-wal-persistence`、`18-iot-sensor`、`19-leaderboard`、`20-microservice-mesh`、`21-string-delta`、`22-version-evolution` | 各项能力的最小可运行样例 |
+| 跨语言 | `02-cpp-to-ts`、`03-dynamic-schema`、`08-spoi-cross-lang`、`09-spoi-cross-lang-all` | 代码生成与 SPOI 互查 |
+| 图形化联机 | `10-game`、`12-gomoku`、`13-whiteboard`、`14-tank-battle`、`15-restaurant`、`16-collab-editor`、`07-full-stack` | C++ 服务端 + 前端 SPA 实时同步 |
+| C++26 反射 | `26-reflection` | 零宏、零侵入的类型定义（需 `-DBUILD_SP26_REFLECTION=ON` + GCC 16+） |
 
-3D 游戏，使用 Three.js 渲染，展示 StreamPunk 跨语言对象同步。
+图形化示例的通用跑法：
 
 ```bash
-# ── 终端 1：启动服务端（端口 9999）──
-.\build\examples\10-game\Debug\stream-worms-server.exe
-
-# ── 终端 2：启动前端（端口 3000）──
-cd examples\10-game\client
-npm install         # 首次运行需要，安装依赖
-npm run dev
-# 浏览器打开 http://localhost:3000
+cmake --build build --config Release --target <server-target>
+./build/examples/<示例>/server/Release/<server>.exe    # 终端 1
+cd examples/<示例>/client && npm ci && npm run dev     # 终端 2
 ```
 
-> 多人测试：打开两个浏览器标签页，分别输入玩家名加入游戏，即可看到双方实时同步。
-
-#### 示例 12：五子棋
-
-双人五子棋对弈，展示 StreamPunk 二进制序列化实时同步。
-
-```bash
-# ── 终端 1：启动服务端（端口 9003）──
-.\build\examples\12-gomoku\server\Debug\gomoku-server.exe
-
-# ── 终端 2：启动前端（端口 5175）──
-cd examples\12-gomoku\client
-npm install
-npm run dev
-# 浏览器打开 http://localhost:5175
-```
-
-> 多人测试：打开两个浏览器标签页，分别点击"加入游戏"，即可开始对弈。
-
-#### 示例 13：协同画板
-
-多人实时白板，展示 SPOI Shadow 增量同步（笔画只传增量，不重发全量）。
-
-```bash
-# ── 终端 1：启动服务端（端口 9998）──
-.\build\examples\13-whiteboard\Debug\whiteboard-server.exe
-
-# ── 终端 2：启动前端（端口 5173）──
-cd examples\13-whiteboard\client
-npm install
-npm run dev
-# 浏览器打开 http://localhost:5173
-```
-
-> 多人测试：打开两个浏览器标签页，输入不同昵称加入同一房间，画板上可以看到双方的笔迹实时同步。
-
-#### 示例 14：坦克大战
-
-双人坦克对战，展示 StreamPunk 实时状态同步。
-
-```bash
-# ── 终端 1：启动服务端（端口 9002）──
-.\build\examples\14-tank-battle\server\Debug\tank-battle-server.exe
-
-# ── 终端 2：启动前端（端口 5174）──
-cd examples\14-tank-battle\client
-npm install
-npm run dev
-# 浏览器打开 http://localhost:5174
-```
-
-> 多人测试：打开两个浏览器标签页，分别点击"加入游戏"，用 WASD/方向键控制坦克移动，空格射击。
-
-#### 示例 15：餐厅管理系统
-
-多角色餐厅管理（老板、服务员、厨房、收银等），展示 StreamPunk 复杂业务状态同步。
-
-```bash
-# ── 终端 1：启动服务端（端口 9004）──
-.\build\examples\15-restaurant\server\Debug\restaurant-server.exe
-
-# ── 终端 2：启动前端（端口 5176）──
-cd examples\15-restaurant\client
-npm install
-npm run dev
-# 浏览器打开 http://localhost:5176
-```
-
-> 多人测试：打开多个浏览器标签页，分别选择不同角色（服务员、厨房、收银等）登录，观察各角色视图的实时联动。
-
-#### 示例 16：协作编辑器（需 ixwebsocket）
-
-多人实时文本协作编辑，展示 StreamPunk 增量更新。
-
-```bash
-# 需要先安装 ixwebsocket（vcpkg install ixwebsocket）
-cmake -S examples\16-collab-editor\server -B build\collab-editor-server
-cmake --build build\collab-editor-server
-
-# ── 终端 1：启动服务端（端口 9005）──
-.\build\collab-editor-server\Debug\collab-server.exe
-
-# ── 终端 2：启动前端（端口 5177）──
-cd examples\16-collab-editor\client
-npm install
-npm run dev
-# 浏览器打开 http://localhost:5177
-```
-
-> 多人测试：打开两个浏览器标签页，输入不同用户名加入，编辑文本可以看到对方的光标位置和内容实时同步。
-
-#### 示例 07：全栈演示（需 Drogon）
-
-Vue 3 + C++ 全栈，展示二进制数据流可视化和浮动光标实时同步。
-
-```bash
-# 需要先安装 Drogon 框架（vcpkg install drogon）
-cmake -S examples\07-full-stack\server -B build\full-stack-server
-cmake --build build\full-stack-server
-
-# ── 终端 1：启动服务端（端口 12345）──
-.\build\full-stack-server\Debug\WebSocketEchoServer.exe
-
-# ── 终端 2：启动前端（端口 9625）──
-cd examples\07-full-stack\client
-npm install
-npm run dev
-# 浏览器打开 http://localhost:9625
-```
-
-> **提示**：`07-full-stack` 需要 Drogon，`16-collab-editor` 需要 ixwebsocket，请先通过 vcpkg 安装相应依赖后再编译。
-
-### 控制台示例（无外部依赖）
-
-以下示例为纯 C++ 控制台程序，无需 Node.js 或外部库，编译即运行。
-
-#### 示例 17：WAL 持久化与断电恢复
-
-演示 StreamPunk 增量更新实现 WAL（预写日志）模式：全量快照 + 增量追加 → 断电恢复 → 差分加密。
-
-```bash
-# 编译
-cmake --build build --target example-17-wal-persistence
-
-# 运行
-.\build\examples\17-wal-persistence\Debug\example-17-wal-persistence.exe
-```
-
-> 展示功能：增量更新、快照持久化、WAL 恢复、差分安全
-
-#### 示例 18：IoT 传感器数据采集与分析
-
-模拟 IoT 传感器网关，展示二进制序列化（紧凑数据）、SPOI 查询（过滤异常）和动态 Schema（新传感器类型适配）。
-
-```bash
-# 编译
-cmake --build build --target example-18-iot-sensor
-
-# 运行
-.\build\examples\18-iot-sensor\Debug\example-18-iot-sensor.exe
-```
-
-> 展示功能：二进制序列化 vs JSON 对比、SPOI 查询、动态 Schema、跨语言生成
-
-#### 示例 19：实时排行榜系统
-
-游戏排行榜场景，展示 SPOI 查询（Top-N 排序、多条件过滤）和增量更新（分数变化只传增量）。
-
-```bash
-# 编译
-cmake --build build --target example-19-leaderboard
-
-# 运行
-.\build\examples\19-leaderboard\Debug\example-19-leaderboard.exe
-```
-
-> 展示功能：SPOI filter/sort/take/count、增量更新、跨语言数据交换
-
-#### 示例 20：多语言微服务网格
-
-模拟 C++ 认证服务 + Python 分析服务 + Go API 网关的微服务架构，展示跨语言 SPOI 互相查询。
-
-```bash
-# 编译
-cmake --build build --target example-20-microservice-mesh
-
-# 运行
-.\build\examples\20-microservice-mesh\Debug\example-20-microservice-mesh.exe
-```
-
-> 展示功能：跨语言 SPOI 互查、二进制协议、类型安全、微服务治理
-
----
+端口、目标名、多人测试方法见 [`docs/tutorial.md`](./docs/tutorial.md)。
 
 ## 编译要求
 
-### C++ 编译器
-
-- **语言标准**：C++20 或更高（推荐 C++23）
-- **必须启用 RTTI**
-- 已验证编译器：
-  - MSVC 2022 (Visual Studio 2022)
-  - GCC 12+
-  - Clang 16+
-
-### 各语言运行时要求
-
-| 语言         | 最低版本                                       |
+| 项 | 要求 |
 | --- | --- |
-| TypeScript | 5.x（需安装 `tsc`：`npm install -g typescript`） |
-| JavaScript | Node.js 18+                                |
-| Python     | 3.10+                                      |
-| Java       | JDK 17+                                    |
-| Go         | 1.21+                                      |
-| Rust       | 1.75+                                      |
-| Kotlin     | 1.9+                                       |
+| C++ 标准 | C++20 及以上（推荐 C++23） |
+| 编译选项 | 必须启用 RTTI |
+| 已验证编译器 | MSVC 2022、GCC 12+、Clang 16+ |
+| CMake | 3.20+ |
+| vcpkg | manifest 模式，自动安装 doctest / cxxopts |
 
-### 其他约束
+各语言运行时最低版本：
 
-- 当前仅支持相同端序架构间的数据互通（小端序）
-- 所有文件使用 UTF-8 编码（无 BOM）
+| 语言 | 最低版本 |
+| --- | --- |
+| TypeScript | 5.x（需 `tsc`） |
+| JavaScript | Node.js 18+ |
+| Python | 3.10+ |
+| Java | JDK 17+ |
+| Go | 1.21+ |
+| Rust | 1.75+ |
+| Kotlin | 1.9+ |
 
----
+其他约束：当前只支持同端序（小端序）架构间互通；所有源文件使用 UTF-8（无 BOM）。
 
 ## 注意事项
 
-### 初始化
+### 初始化与全局变量
 
-- 程序启动时必须运行一次 `INIT_StreamPunk()`
-- 切勿修改 `all_custom_creator_pfn` 和 `typeInfo2TypeID` 全局变量
+- 程序启动时必须调用一次 `INIT_StreamPunk()`
+- 不要修改 `all_custom_creator_pfn`、`typeInfo2TypeID` 这两个全局变量
 
-### 类型定义约束
+### 类型定义
 
-- 所有自定义类必须直接或间接继承 `Base`
+- 自定义类型必须直接或间接继承 `Base`
 - 不建议多继承、菱形继承
-- 自定义类默认不使用 `private` 成员；若使用，需为 StreamPunk 声明友元
-- 不要用 `std::string_view`、`std::span` 等临时视图类型做成员（可序列化，不可反序列化）
-- 不支持宽字节，跨语言推荐使用 `std::u8string` 或 `std::u16string`
-- 自定义模板类型建议将特化后注册为独立自定义类
+- 成员默认不要用 `private`；若必须，需为 StreamPunk 声明友元
+- 不要用 `std::string_view`、`std::span` 等临时视图类型做成员（能序列化，不能反序列化）
+- 不支持宽字节，跨语言推荐 `std::u8string` / `std::u16string`
+- 模板类型建议特化后注册成独立自定义类
 
-### 指针 — ABA 问题与使用规范
+### 指针与 ABA 问题
 
-**ABA 问题描述：**
-
-StreamPunk 在序列化和深拷贝时，使用对象的内存地址（`void*`）作为身份标识来追踪对象，避免重复序列化同一对象。当同一个地址被不同的对象复用时，身份追踪会发生混淆，这被称为 **ABA 问题**。
+StreamPunk 用对象地址作为序列化时的身份标识。地址被复用时，身份追踪会串号：
 
 ```text
-场景：
-  1. 对象 A 在地址 0x1000 → 深拷贝，DeepCopier 记录 {0x1000 → A}
-  2. 对象 A 被释放
-  3. 对象 B 在地址 0x1000 分配 → 深拷贝时发现 0x1000 已有记录
-     → 错误地将 B 当作 A 的副本，导致数据错乱
+对象 A 在 0x1000 → 深拷贝记录 {0x1000 → A}
+A 释放；B 分配到 0x1000 → 深拷贝误把 B 当作 A 的副本
 ```
 
-**防范措施：**
+防范：
 
-- 深拷贝完成后必须手动调用 `dc.clear()`（`DeepCopier` 不会自动清理）
-- 切勿在多个独立的深拷贝操作中复用同一个 `DeepCopier` 实例
-- 同样，序列化流 `O` / 反序列化流 `I` 在完成一次完整操作后应调用 `clear()` 重置
+- 每次深拷贝完成后手动 `dc.clear()`
+- 不要跨多次深拷贝复用同一个 `DeepCopier`
+- `O` / `I` 流在完成一次完整操作后 `clear()`
 
-**指针使用规范：**
+| 场景 | 推荐 |
+| --- | --- |
+| 类内引用 | `Sptr<T>` + `Wptr<T>` |
+| 独占所有权 | `Uptr<T>` + 裸指针 |
+| 堆分配对象 | 原始指针（反序列化自动从堆分配） |
+| 首次序列化 | 禁止 `void*`（无类型信息） |
 
-| 场景    | 推荐                    | 说明              |
-| --- | --- | --- |
-| 类内引用  | `Sptr<T>` + `Wptr<T>` | 共享所有权 + 弱引用避免循环 |
-| 独占所有权 | `Uptr<T>` + 裸指针       | 独占所有权，裸指针仅引用    |
-| 堆分配对象 | 原始指针                  | 反序列化自动从堆分配      |
-| 首次序列化 | **禁止** `void*`        | 无类型信息，无法正确反序列化  |
+- 裸指针反序列化后指向新对象，原本的"类内引用"关系会断
+- `char*` / `char const*` 被当作单个 `char` 处理，不是 C 字符串
+- 不要用 `T&` 做成员
 
-- 原始指针反序列化时从堆分配新对象，不会指向已有对象——这意味着通过原始指针的"类内引用"在反序列化后会断裂
-- `char*` / `char const*` 被当作单个 `char` 对象处理，而非 C 字符串
-- 不要使用原始引用（`T&`）作为成员
+### 深拷贝与序列化
 
-### 深拷贝
+- `DeepCopier` 拷贝完必须 `clear()`
+- 含 `map` 的深拷贝要求键和值类型可移动构造
+- `o << std::move(obj)` 多数情况下不会真的移走数据，只是按引用处理
 
-- 使用 `DeepCopier` 对象，拷贝完必须手动 `clear()`
-- 涉及 `map` 的深拷贝要求键和值类型支持移动构造
+## AI 辅助开发
 
-### 序列化
+`skills/` 是一套给 AI 编程助手用的技能文档。`SKILL.md` 承担路由职责，具体操作在 `references/` 下的 20 份 Markdown 里（另有 1 份能力矩阵 JSON）：
 
-- 使用 `o << std::move(obj)` 时，大部分情况下 `obj` 的数据不会被移走，而是被当作引用处理
+| 参考文档 | 覆盖内容 |
+| --- | --- |
+| `cpp-types.md` | `UseData` 宏、`Base` 继承、字段规范 |
+| `meta-extract.md` | 元数据提取器编译与运行 |
+| `project-init.md` / `project-check.md` | 新项目接入、生成物自检 |
+| `generation-matrix.md` | 目标语言能力矩阵（唯一事实源） |
+| `spoi.md` | 操作码、查询 Builder、执行器 |
+| `python.md` / `typescript.md` / `javascript.md` / `go.md` / `java.md` / `kotlin.md` / `rust.md` | 各语言集成 |
+| `sp-type*.md` | 类型登记、版本、保护策略、迁移 |
 
----
+在支持 Skill 机制的助手（Cursor、Trae 等）里打开本仓库，助手会按意图自行加载对应文档。
 
-## 贡献
+## 贡献与反馈
 
-欢迎提交 Issue 和 Pull Request。提交前请确保：
+1. 提交前确保 `ctest --test-dir build -C Release --output-on-failure` 通过。
+2. 跨语言改动请同时更新对应运行时与 `test/runtimes/` 下的测试。
+3. 新功能请带测试用例，并保持现有代码风格。
 
-- 代码通过现有测试
-- 新功能包含测试用例
-- 遵循项目的代码风格
-
-## 反馈
-
-- [GitHub Issues](https://github.com/aochenxiao/stream-punk/issues)
-
----
+- Issue / PR：[github.com/jinyunnuan/stream-punk](https://github.com/jinyunnuan/stream-punk)
+- 源码导出（给分发用）：`pwsh scripts/export-source.ps1`
 
 ## License
 
-[MIT](./LICENSE) © 2025 aochenxiao
+[MIT](./LICENSE) © 2026 aochenxiao

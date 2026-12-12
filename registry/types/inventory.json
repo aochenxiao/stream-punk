@@ -1,0 +1,27 @@
+{
+  "aliases": [],
+  "className": "Inventory",
+  "currentVersion": 1,
+  "fields": [
+    {
+      "defaultValue": "",
+      "name": "slots",
+      "objectId": 1,
+      "opaqueCpp": false,
+      "type": "sp::i32"
+    },
+    {
+      "defaultValue": "",
+      "name": "items",
+      "objectId": 2,
+      "opaqueCpp": false,
+      "type": "std::vector<sp::string>"
+    }
+  ],
+  "key": "inventory",
+  "objectId": 182222909,
+  "schemaVersion": 2,
+  "sourceFile": "",
+  "status": "active",
+  "typeId": 1002
+}

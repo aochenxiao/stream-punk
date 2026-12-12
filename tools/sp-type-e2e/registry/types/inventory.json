@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "key": "inventory",
+  "typeId": 1101,
+  "className": "game::Inventory",
+  "aliases": [],
+  "status": "active",
+  "sourceFile": "include/game/Inventory.hpp",
+  "currentVersion": 1,
+  "fields": [
+    { "name": "hp", "type": "sp::i32", "defaultValue": "0", "opaqueCpp": false },
+    { "name": "gold", "type": "sp::i32", "defaultValue": "0", "opaqueCpp": false },
+    { "name": "label", "type": "std::string", "defaultValue": "\"\"", "opaqueCpp": false }
+  ]
+}

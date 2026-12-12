@@ -16,6 +16,8 @@ namespace fs = std::filesystem;
 
 using Sz = unsigned int;
 
+template<typename T> inline MemberInfo getMemberInfo_V2();
+
 template<typename T> MemberInfo getMemberInfo() { return getMemberInfo_V2<T>(); }
 
 template<typename T, size_t... Is>

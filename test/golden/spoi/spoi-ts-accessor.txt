@@ -1,0 +1,494 @@
+// ============================================================
+// SPOI Accessor — TypeScript 类型特化访问器（自动生成）
+// 由 sp-gen spoi-ts-accessor 从 C++ 元数据生成
+// 替代反射机制，直接通过字段索引访问/设置值
+// ============================================================
+
+// ============================================================
+// 基本类型 ID（与 C++ E_type 枚举值一致）
+// ============================================================
+
+export const TypeId = {
+    U8:     26,
+    U16:    27,
+    U32:    28,
+    U64:    29,
+    I8:     30,
+    I16:    31,
+    I32:    32,
+    I64:    33,
+    F32:    34,
+    F64:    35,
+    CH:     36,
+    CH8:    37,
+    CH16:   38,
+    CH32:   39,
+    STRING: 9,
+    BOOL:   40,
+    CUSTOM: 0,
+} as const;
+
+// ============================================================
+// SpoiAccessor — 类型特化访问器接口
+// ============================================================
+
+export interface SpoiAccessor {
+    fieldCount(): number;
+    getField(obj: any, idx: number): any;
+    setField(obj: any, idx: number, val: any): void;
+}
+
+// ============================================================
+// deserializeValue — 通用值反序列化（基于 type_id 前缀）
+// 格式: [type_id(u32 LE) + value_bytes]
+// ============================================================
+
+export function deserializeValue(data: Uint8Array): unknown {
+    if (!data || data.length < 4) return null;
+    const view = new DataView(data.buffer, data.byteOffset, data.length);
+    const typeId = view.getUint32(0, true);
+    const valueBytes = data.slice(4);
+    if (typeId === TypeId.U8)   return valueBytes.length < 1 ? 0 : valueBytes[0];
+    if (typeId === TypeId.U16)  return valueBytes.length < 2 ? 0 : view.getUint16(4, true);
+    if (typeId === TypeId.U32)  return valueBytes.length < 4 ? 0 : view.getUint32(4, true);
+    if (typeId === TypeId.U64)  return valueBytes.length < 8 ? 0n : view.getBigUint64(4, true);
+    if (typeId === TypeId.I8)   return valueBytes.length < 1 ? 0 : view.getInt8(4);
+    if (typeId === TypeId.I16)  return valueBytes.length < 2 ? 0 : view.getInt16(4, true);
+    if (typeId === TypeId.I32)  return valueBytes.length < 4 ? 0 : view.getInt32(4, true);
+    if (typeId === TypeId.I64)  return valueBytes.length < 8 ? 0n : view.getBigInt64(4, true);
+    if (typeId === TypeId.F32)  return valueBytes.length < 4 ? 0.0 : view.getFloat32(4, true);
+    if (typeId === TypeId.F64)  return valueBytes.length < 8 ? 0.0 : view.getFloat64(4, true);
+    if (typeId === TypeId.STRING) return new TextDecoder('utf-8').decode(valueBytes);
+    if (typeId === TypeId.BOOL) return valueBytes.length < 1 ? false : valueBytes[0] !== 0;
+    if (typeId === TypeId.CH)   return valueBytes.length < 1 ? 0 : valueBytes[0];
+    if (typeId === TypeId.CH8)  return valueBytes.length < 1 ? 0 : valueBytes[0];
+    if (typeId === TypeId.CH16) return valueBytes.length < 2 ? 0 : view.getUint16(4, true);
+    if (typeId === TypeId.CH32) return valueBytes.length < 4 ? 0 : view.getUint32(4, true);
+    return valueBytes;
+}
+
+// ============================================================
+// OrderItemAccessor
+// ============================================================
+
+class OrderItemAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 3;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.menuId;
+            case 1: return o.quantity;
+            case 2: return o.note;
+            default: throw new Error(`invalid field index for OrderItem: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0:
+                if (typeof val !== 'number') throw new Error(`type mismatch for OrderItem.menuId: expected number, got ${typeof val}`);
+                o.menuId = val; break;
+            case 1:
+                if (typeof val !== 'number') throw new Error(`type mismatch for OrderItem.quantity: expected number, got ${typeof val}`);
+                o.quantity = val; break;
+            case 2:
+                if (typeof val !== 'string') throw new Error(`type mismatch for OrderItem.note: expected string, got ${typeof val}`);
+                o.note = val; break;
+            default: throw new Error(`invalid field index for OrderItem: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// OrderAccessor
+// ============================================================
+
+class OrderAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 6;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.id;
+            case 1: return o.tableId;
+            case 2: return o.items;
+            case 3: return o.status;
+            case 4: return o.totalPrice;
+            case 5: return o.createTime;
+            default: throw new Error(`invalid field index for Order: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0:
+                if (typeof val !== 'number') throw new Error(`type mismatch for Order.id: expected number, got ${typeof val}`);
+                o.id = val; break;
+            case 1:
+                if (typeof val !== 'number') throw new Error(`type mismatch for Order.tableId: expected number, got ${typeof val}`);
+                o.tableId = val; break;
+            case 2: o.items = val; break;
+            case 3:
+                if (typeof val !== 'number') throw new Error(`type mismatch for Order.status: expected number, got ${typeof val}`);
+                o.status = val; break;
+            case 4:
+                if (typeof val !== 'number') throw new Error(`type mismatch for Order.totalPrice: expected number, got ${typeof val}`);
+                o.totalPrice = val; break;
+            case 5:
+                if (typeof val !== 'string') throw new Error(`type mismatch for Order.createTime: expected string, got ${typeof val}`);
+                o.createTime = val; break;
+            default: throw new Error(`invalid field index for Order: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// TableInfoAccessor
+// ============================================================
+
+class TableInfoAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 5;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.id;
+            case 1: return o.capacity;
+            case 2: return o.status;
+            case 3: return o.type;
+            case 4: return o.name;
+            default: throw new Error(`invalid field index for TableInfo: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0:
+                if (typeof val !== 'number') throw new Error(`type mismatch for TableInfo.id: expected number, got ${typeof val}`);
+                o.id = val; break;
+            case 1:
+                if (typeof val !== 'number') throw new Error(`type mismatch for TableInfo.capacity: expected number, got ${typeof val}`);
+                o.capacity = val; break;
+            case 2:
+                if (typeof val !== 'number') throw new Error(`type mismatch for TableInfo.status: expected number, got ${typeof val}`);
+                o.status = val; break;
+            case 3:
+                if (typeof val !== 'number') throw new Error(`type mismatch for TableInfo.type: expected number, got ${typeof val}`);
+                o.type = val; break;
+            case 4:
+                if (typeof val !== 'string') throw new Error(`type mismatch for TableInfo.name: expected string, got ${typeof val}`);
+                o.name = val; break;
+            default: throw new Error(`invalid field index for TableInfo: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// MenuItemAccessor
+// ============================================================
+
+class MenuItemAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 5;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.id;
+            case 1: return o.name;
+            case 2: return o.price;
+            case 3: return o.category;
+            case 4: return o.stock;
+            default: throw new Error(`invalid field index for MenuItem: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0:
+                if (typeof val !== 'number') throw new Error(`type mismatch for MenuItem.id: expected number, got ${typeof val}`);
+                o.id = val; break;
+            case 1:
+                if (typeof val !== 'string') throw new Error(`type mismatch for MenuItem.name: expected string, got ${typeof val}`);
+                o.name = val; break;
+            case 2:
+                if (typeof val !== 'number') throw new Error(`type mismatch for MenuItem.price: expected number, got ${typeof val}`);
+                o.price = val; break;
+            case 3:
+                if (typeof val !== 'string') throw new Error(`type mismatch for MenuItem.category: expected string, got ${typeof val}`);
+                o.category = val; break;
+            case 4:
+                if (typeof val !== 'number') throw new Error(`type mismatch for MenuItem.stock: expected number, got ${typeof val}`);
+                o.stock = val; break;
+            default: throw new Error(`invalid field index for MenuItem: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// InventoryItemAccessor
+// ============================================================
+
+class InventoryItemAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 5;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.id;
+            case 1: return o.name;
+            case 2: return o.quantity;
+            case 3: return o.unit;
+            case 4: return o.minStock;
+            default: throw new Error(`invalid field index for InventoryItem: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0:
+                if (typeof val !== 'number') throw new Error(`type mismatch for InventoryItem.id: expected number, got ${typeof val}`);
+                o.id = val; break;
+            case 1:
+                if (typeof val !== 'string') throw new Error(`type mismatch for InventoryItem.name: expected string, got ${typeof val}`);
+                o.name = val; break;
+            case 2:
+                if (typeof val !== 'number') throw new Error(`type mismatch for InventoryItem.quantity: expected number, got ${typeof val}`);
+                o.quantity = val; break;
+            case 3:
+                if (typeof val !== 'string') throw new Error(`type mismatch for InventoryItem.unit: expected string, got ${typeof val}`);
+                o.unit = val; break;
+            case 4:
+                if (typeof val !== 'number') throw new Error(`type mismatch for InventoryItem.minStock: expected number, got ${typeof val}`);
+                o.minStock = val; break;
+            default: throw new Error(`invalid field index for InventoryItem: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// KitchenTaskAccessor
+// ============================================================
+
+class KitchenTaskAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 7;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.id;
+            case 1: return o.orderId;
+            case 2: return o.tableId;
+            case 3: return o.menuId;
+            case 4: return o.menuName;
+            case 5: return o.quantity;
+            case 6: return o.status;
+            default: throw new Error(`invalid field index for KitchenTask: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0:
+                if (typeof val !== 'number') throw new Error(`type mismatch for KitchenTask.id: expected number, got ${typeof val}`);
+                o.id = val; break;
+            case 1:
+                if (typeof val !== 'number') throw new Error(`type mismatch for KitchenTask.orderId: expected number, got ${typeof val}`);
+                o.orderId = val; break;
+            case 2:
+                if (typeof val !== 'number') throw new Error(`type mismatch for KitchenTask.tableId: expected number, got ${typeof val}`);
+                o.tableId = val; break;
+            case 3:
+                if (typeof val !== 'number') throw new Error(`type mismatch for KitchenTask.menuId: expected number, got ${typeof val}`);
+                o.menuId = val; break;
+            case 4:
+                if (typeof val !== 'string') throw new Error(`type mismatch for KitchenTask.menuName: expected string, got ${typeof val}`);
+                o.menuName = val; break;
+            case 5:
+                if (typeof val !== 'number') throw new Error(`type mismatch for KitchenTask.quantity: expected number, got ${typeof val}`);
+                o.quantity = val; break;
+            case 6:
+                if (typeof val !== 'number') throw new Error(`type mismatch for KitchenTask.status: expected number, got ${typeof val}`);
+                o.status = val; break;
+            default: throw new Error(`invalid field index for KitchenTask: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// ServiceTaskAccessor
+// ============================================================
+
+class ServiceTaskAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 5;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.id;
+            case 1: return o.tableId;
+            case 2: return o.tableName;
+            case 3: return o.type;
+            case 4: return o.status;
+            default: throw new Error(`invalid field index for ServiceTask: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0:
+                if (typeof val !== 'number') throw new Error(`type mismatch for ServiceTask.id: expected number, got ${typeof val}`);
+                o.id = val; break;
+            case 1:
+                if (typeof val !== 'number') throw new Error(`type mismatch for ServiceTask.tableId: expected number, got ${typeof val}`);
+                o.tableId = val; break;
+            case 2:
+                if (typeof val !== 'string') throw new Error(`type mismatch for ServiceTask.tableName: expected string, got ${typeof val}`);
+                o.tableName = val; break;
+            case 3:
+                if (typeof val !== 'number') throw new Error(`type mismatch for ServiceTask.type: expected number, got ${typeof val}`);
+                o.type = val; break;
+            case 4:
+                if (typeof val !== 'number') throw new Error(`type mismatch for ServiceTask.status: expected number, got ${typeof val}`);
+                o.status = val; break;
+            default: throw new Error(`invalid field index for ServiceTask: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// RestaurantStateAccessor
+// ============================================================
+
+class RestaurantStateAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 8;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.tables;
+            case 1: return o.menu;
+            case 2: return o.orders;
+            case 3: return o.inventory;
+            case 4: return o.kitchenTasks;
+            case 5: return o.serviceTasks;
+            case 6: return o.revenue;
+            case 7: return o.notification;
+            default: throw new Error(`invalid field index for RestaurantState: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0: o.tables = val; break;
+            case 1: o.menu = val; break;
+            case 2: o.orders = val; break;
+            case 3: o.inventory = val; break;
+            case 4: o.kitchenTasks = val; break;
+            case 5: o.serviceTasks = val; break;
+            case 6:
+                if (typeof val !== 'number') throw new Error(`type mismatch for RestaurantState.revenue: expected number, got ${typeof val}`);
+                o.revenue = val; break;
+            case 7:
+                if (typeof val !== 'string') throw new Error(`type mismatch for RestaurantState.notification: expected string, got ${typeof val}`);
+                o.notification = val; break;
+            default: throw new Error(`invalid field index for RestaurantState: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// ActionRequestAccessor
+// ============================================================
+
+class ActionRequestAccessor implements SpoiAccessor {
+
+    fieldCount(): number {
+        return 6;
+    }
+
+    getField(obj: any, idx: number): any {
+        const o = obj as any;
+        switch (idx) {
+            case 0: return o.actionType;
+            case 1: return o.targetId;
+            case 2: return o.param1;
+            case 3: return o.param2;
+            case 4: return o.items;
+            case 5: return o.note;
+            default: throw new Error(`invalid field index for ActionRequest: ${idx}`);
+        }
+    }
+
+    setField(obj: any, idx: number, val: any): void {
+        const o = obj as any;
+        switch (idx) {
+            case 0:
+                if (typeof val !== 'number') throw new Error(`type mismatch for ActionRequest.actionType: expected number, got ${typeof val}`);
+                o.actionType = val; break;
+            case 1:
+                if (typeof val !== 'number') throw new Error(`type mismatch for ActionRequest.targetId: expected number, got ${typeof val}`);
+                o.targetId = val; break;
+            case 2:
+                if (typeof val !== 'number') throw new Error(`type mismatch for ActionRequest.param1: expected number, got ${typeof val}`);
+                o.param1 = val; break;
+            case 3:
+                if (typeof val !== 'number') throw new Error(`type mismatch for ActionRequest.param2: expected number, got ${typeof val}`);
+                o.param2 = val; break;
+            case 4: o.items = val; break;
+            case 5:
+                if (typeof val !== 'string') throw new Error(`type mismatch for ActionRequest.note: expected string, got ${typeof val}`);
+                o.note = val; break;
+            default: throw new Error(`invalid field index for ActionRequest: ${idx}`);
+        }
+    }
+}
+
+// ============================================================
+// SpoiAccessorRegistry — 静态类型注册表
+// 替代运行时 Record<string, string[]>（反射版本）
+// ============================================================
+
+export const SpoiAccessorRegistry: Map<string, SpoiAccessor> = new Map([
+    ["OrderItem", new OrderItemAccessor()],
+    ["Order", new OrderAccessor()],
+    ["TableInfo", new TableInfoAccessor()],
+    ["MenuItem", new MenuItemAccessor()],
+    ["InventoryItem", new InventoryItemAccessor()],
+    ["KitchenTask", new KitchenTaskAccessor()],
+    ["ServiceTask", new ServiceTaskAccessor()],
+    ["RestaurantState", new RestaurantStateAccessor()],
+    ["ActionRequest", new ActionRequestAccessor()],
+]);

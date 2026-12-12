@@ -12,48 +12,11 @@
 */
 
 #include "spoi_generator.hpp"
+#include "spoi_accessor_table.hpp"
 #include <sstream>
 #include <iostream>
 
 using namespace spoi_gen;
-
-// =============================== Kotlin 类型映射 ===============================
-
-static std::string kotlinTypeName(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "Int";
-    if (spTypeName == "u16") return "Int";
-    if (spTypeName == "u32") return "Long";
-    if (spTypeName == "u64") return "Long";
-    if (spTypeName == "i8")  return "Byte";
-    if (spTypeName == "i16") return "Short";
-    if (spTypeName == "i32") return "Int";
-    if (spTypeName == "i64") return "Long";
-    if (spTypeName == "f32") return "Float";
-    if (spTypeName == "f64") return "Double";
-    if (spTypeName == "ch")  return "Int";
-    if (spTypeName == "ch8") return "Int";
-    if (spTypeName == "ch16") return "Int";
-    if (spTypeName == "ch32") return "Long";
-    if (spTypeName == "string") return "String";
-    if (spTypeName == "bool") return "Boolean";
-    return "Any";
-}
-
-static std::string kotlinTypeIdConst(const std::string& spTypeName) {
-    if (spTypeName == "u8")  return "TypeIdU8";
-    if (spTypeName == "u16") return "TypeIdU16";
-    if (spTypeName == "u32") return "TypeIdU32";
-    if (spTypeName == "u64") return "TypeIdU64";
-    if (spTypeName == "i8")  return "TypeIdI8";
-    if (spTypeName == "i16") return "TypeIdI16";
-    if (spTypeName == "i32") return "TypeIdI32";
-    if (spTypeName == "i64") return "TypeIdI64";
-    if (spTypeName == "f32") return "TypeIdF32";
-    if (spTypeName == "f64") return "TypeIdF64";
-    if (spTypeName == "string") return "TypeIdString";
-    if (spTypeName == "bool") return "TypeIdBool";
-    return "TypeIdCustom";
-}
 
 // cast 表达式：用于 SetField 中的类型转换（Kotlin 语法）
 // 注意：Kotlin 中 val 是保留关键字，必须使用 value 作为参数名
@@ -97,18 +60,7 @@ std::string generateKotlinAccessor(const std::vector<SpoiTypeInfo>& types) {
     ss << "// 基本类型 ID（与 C++ E_type 枚举值一致）\n";
     ss << "// ============================================================\n\n";
     ss << "object TypeId {\n";
-    ss << "    const val U8: Long     = " << static_cast<uint32_t>(E_type::u8)     << "L\n";
-    ss << "    const val U16: Long    = " << static_cast<uint32_t>(E_type::u16)    << "L\n";
-    ss << "    const val U32: Long    = " << static_cast<uint32_t>(E_type::u32)    << "L\n";
-    ss << "    const val U64: Long    = " << static_cast<uint32_t>(E_type::u64)    << "L\n";
-    ss << "    const val I8: Long     = " << static_cast<uint32_t>(E_type::i8)     << "L\n";
-    ss << "    const val I16: Long    = " << static_cast<uint32_t>(E_type::i16)    << "L\n";
-    ss << "    const val I32: Long    = " << static_cast<uint32_t>(E_type::i32)    << "L\n";
-    ss << "    const val I64: Long    = " << static_cast<uint32_t>(E_type::i64)    << "L\n";
-    ss << "    const val F32: Long    = " << static_cast<uint32_t>(E_type::f32)    << "L\n";
-    ss << "    const val F64: Long    = " << static_cast<uint32_t>(E_type::f64)    << "L\n";
-    ss << "    const val STRING: Long = " << static_cast<uint32_t>(E_type::string) << "L\n";
-    ss << "    const val BOOL: Long   = " << static_cast<uint32_t>(E_type::bl)     << "L\n";
+    spoiEmitAccessorTypeIds(ss, SpoiDialect::Kotlin);
     ss << "}\n\n";
 
     // ── SpoiAccessor 接口 ──
@@ -163,12 +115,11 @@ std::string generateKotlinAccessor(const std::vector<SpoiTypeInfo>& types) {
         ss << "        val o = obj as " << t.className << "\n";
         ss << "        return when (idx) {\n";
         for (auto& f : t.fields) {
-            std::string kt = kotlinTypeName(f.typeName);
             ss << "            " << f.index << " -> o." << f.name;
             // 基本类型在 Kotlin 中已经是对象类型，不需要装箱
             ss << "\n";
         }
-        ss << "            else -> throw IllegalArgumentException(\"invalid field index for " << t.className << ": \$idx\")\n";
+        ss << "            else -> throw IllegalArgumentException(\"invalid field index for " << t.className << ": $idx\")\n";
         ss << "        }\n";
         ss << "    }\n\n";
 
@@ -184,7 +135,7 @@ std::string generateKotlinAccessor(const std::vector<SpoiTypeInfo>& types) {
                 ss << "            " << f.index << " -> o." << f.name << " = " << kotlinCastExpr(f.typeName) << "\n";
             }
         }
-        ss << "            else -> throw IllegalArgumentException(\"invalid field index for " << t.className << ": \$idx\")\n";
+        ss << "            else -> throw IllegalArgumentException(\"invalid field index for " << t.className << ": $idx\")\n";
         ss << "        }\n";
         ss << "    }\n";
         ss << "}\n\n";

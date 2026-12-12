@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(StreamPunk LANGUAGES CXX)
+project(StreamPunk VERSION 0.9.0 LANGUAGES CXX)
 
 # ============================================================
 # 禁止 in-source build（强制 out-of-source，避免污染源码目录）
@@ -33,12 +33,34 @@ else()
     add_compile_options(-finput-charset=UTF-8 -fexec-charset=UTF-8)
 endif()
 
+# MinGW 的 PE/COFF 目标文件默认 section 上限较小，sp-gen 等大 TU 会报
+# "file too big"；仅 Windows/GNU 需要，Linux ELF 无此限制。
+if(MINGW)
+    add_compile_options(-Wa,-mbig-obj)
+endif()
+
+# ============================================================
+# 编译并行度（低内存编译主机保护）
+#
+# 本仓库的 sp-gen / StreamPunk X-macro 头文件单 TU 内存占用较高；在内存有限的
+# 编译主机上以 -j12 全量并行会出现 cc1plus OOM（见 build 20261209-0101/0103/0105）。
+# Ninja 编译池默认限制为 3 个并发编译；链接等其它任务不受该池限制。
+# 需要提高并行度（内存充足的主机）：
+#   cmake -DSP_COMPILE_POOL_JOBS=8 ...
+# ============================================================
+if(NOT DEFINED SP_COMPILE_POOL_JOBS)
+    set(SP_COMPILE_POOL_JOBS 3 CACHE STRING "Max concurrent compile jobs (Ninja compile pool)")
+endif()
+set(CMAKE_JOB_POOLS compile=${SP_COMPILE_POOL_JOBS})
+set(CMAKE_JOB_POOL_COMPILE compile)
+
 # ============================================================
 # 选项
 # ============================================================
 option(BUILD_TOOLS "Build sp-gen code generator" ON)
 option(BUILD_EXAMPLES "Build all examples" ON)
 option(BUILD_TESTS "Build all tests" OFF)
+option(STREAM_PUNK_ENABLE_INSTALL "Generate install/export rules" ON)
 
 # 细粒度测试选项（默认跟随 BUILD_TESTS）
 option(BUILD_TEST_CORE "Build core type tests" ${BUILD_TESTS})
@@ -47,6 +69,7 @@ option(BUILD_TEST_SCHEMA "Build schema tests" ${BUILD_TESTS})
 option(BUILD_TEST_SPOI_SHADOW "Build SPOI shadow tests" ${BUILD_TESTS})
 option(BUILD_TEST_CROSS_LANG "Build cross-language tests" ${BUILD_TESTS})
 option(BUILD_TEST_SPOI "Build SPOI tests" ${BUILD_TESTS})
+option(BUILD_TEST_VERSION "Build data version-evolution tests" ${BUILD_TESTS})
 option(BUILD_TEST_ORM "Build ORM integration tests" OFF)
 option(BUILD_SP26_REFLECTION "Build C++26 reflection version (requires GCC 16+)" OFF)
 
@@ -134,6 +157,15 @@ if(BUILD_TOOLS)
     if(MSVC)
         target_compile_options(sp-gen PRIVATE /FS)
     endif()
+
+    # tools/sp-migrate — 数据版本演进转换工具（CLI + 静态库）
+    add_subdirectory(tools/sp-migrate)
+
+    # tools/sp-type — 类型登记与数据版本演进工具链（核心静态库 + test-sp-type 测试）
+    add_subdirectory(tools/sp-type)
+    add_subdirectory(tools/sp-type-service)
+    add_subdirectory(tools/sp-type-gui)   # T-40 只读 Web GUI
+    add_subdirectory(tools/sp-type-e2e)   # T9：端到端集成样例（生成器 → 手写 .hpp → 编译运行）
 endif()
 
 # ============================================================
@@ -240,6 +272,29 @@ if(BUILD_TEST_SPOI)
         target_compile_options(test-spoi PRIVATE /bigobj /FS)
     endif()
     add_test(NAME test-spoi COMMAND test-spoi --success -s)
+
+    # --- SPOI 生成物黄金文件回归（14 个生成器输出必须逐字节稳定） ---
+    if(TARGET sp-gen)
+        add_test(NAME spoi-golden
+            COMMAND ${CMAKE_COMMAND}
+                -DSP_GEN=$<TARGET_FILE:sp-gen>
+                -DSRC_DIR=${CMAKE_SOURCE_DIR}
+                -DOUT_DIR=${CMAKE_BINARY_DIR}/spoi-golden
+                -P ${CMAKE_SOURCE_DIR}/test/verify_spoi_golden.cmake
+        )
+    endif()
+
+    # --- 安装/导出产物校验 ---
+    if(STREAM_PUNK_ENABLE_INSTALL AND TARGET sp-gen)
+        add_test(NAME stream-punk-install
+            COMMAND ${CMAKE_COMMAND}
+                -DBINARY_DIR=${CMAKE_BINARY_DIR}
+                -DPREFIX=${CMAKE_BINARY_DIR}/install-check
+                -DCONFIG=$<CONFIG>
+                -DEXE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}
+                -P ${CMAKE_SOURCE_DIR}/test/verify_stream_punk_install.cmake
+        )
+    endif()
 
 # --- test-spoi-gen: 代码生成器测试（中等负荷） ---
     add_executable(test-spoi-gen
@@ -394,6 +449,26 @@ if(BUILD_TEST_SPOI)
     endif()
 endif()
 
+# --- test-version-evolution: 数据版本演进（X 宏版） ---
+if(BUILD_TEST_VERSION)
+    add_stream_punk_test(test-version-evolution
+        SOURCES
+            test/test_version_evolution.cpp
+    )
+endif()
+
+# --- test-explicit-type-id: 运行时显式 ID（非连续 typeId / 基类指针多态路由） ---
+# 不设 option 门控：始终可构建，编译服务验证时无需额外改配置。
+# 自带 main，不链接 test/test_main.cpp、不依赖 doctest（与 T1 风格一致）。
+add_executable(test-explicit-type-id
+    test/test_explicit_type_id.cpp
+)
+target_compile_definitions(test-explicit-type-id PRIVATE NOMINMAX)
+if(MSVC)
+    target_compile_options(test-explicit-type-id PRIVATE /bigobj /FS)
+endif()
+add_test(NAME test-explicit-type-id COMMAND test-explicit-type-id)
+
 # --- test-orm: ORM 集成测试（需要 SOCI，通过 vcpkg --x-feature=orm 安装） ---
 if(BUILD_TEST_ORM)
     find_package(soci CONFIG REQUIRED)
@@ -437,7 +512,8 @@ endif()
 # 便利目标：构建所有测试
 # ============================================================
 if(BUILD_TESTS OR BUILD_TEST_CORE OR BUILD_TEST_JSON OR BUILD_TEST_SCHEMA
-   OR BUILD_TEST_SPOI_SHADOW OR BUILD_TEST_CROSS_LANG OR BUILD_TEST_SPOI OR BUILD_TEST_ORM)
+   OR BUILD_TEST_SPOI_SHADOW OR BUILD_TEST_CROSS_LANG OR BUILD_TEST_SPOI
+   OR BUILD_TEST_VERSION OR BUILD_TEST_ORM)
     add_custom_target(all-tests)
     if(BUILD_TEST_CORE)
         add_dependencies(all-tests test-core)
@@ -459,6 +535,9 @@ if(BUILD_TESTS OR BUILD_TEST_CORE OR BUILD_TEST_JSON OR BUILD_TEST_SCHEMA
         add_dependencies(all-tests test-spoi-fuzz)
         add_dependencies(all-tests test-spoi-fuzz-network)
         add_dependencies(all-tests test-spoi-fuzz-crosslang)
+    endif()
+    if(BUILD_TEST_VERSION)
+        add_dependencies(all-tests test-version-evolution)
     endif()
     if(BUILD_TEST_ORM)
         add_dependencies(all-tests test-orm)
@@ -589,6 +668,7 @@ if(BUILD_EXAMPLES)
     add_subdirectory(examples/19-leaderboard)
     add_subdirectory(examples/20-microservice-mesh)
     add_subdirectory(examples/21-string-delta)
+    add_subdirectory(examples/22-version-evolution)
 endif()
 
 # C++26 反射版示例（仅当 BUILD_SP26_REFLECTION=ON 时构建）
@@ -609,3 +689,50 @@ add_custom_target(clean-all
     COMMAND ${CMAKE_COMMAND} -E echo "Build directory cleaned. Run 'cmake ..' to reconfigure."
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
+
+# ============================================================
+# 安装 / 导出
+#   消费者用法：
+#     find_package(stream-punk CONFIG REQUIRED)
+#     target_link_libraries(app PRIVATE stream-punk::stream-punk)
+# ============================================================
+if(STREAM_PUNK_ENABLE_INSTALL)
+    include(GNUInstallDirs)
+    include(CMakePackageConfigHelpers)
+
+    add_library(stream-punk INTERFACE)
+    add_library(stream-punk::stream-punk ALIAS stream-punk)
+    target_include_directories(stream-punk INTERFACE
+        $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_compile_features(stream-punk INTERFACE cxx_std_20)
+
+    install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    install(TARGETS stream-punk EXPORT stream-punkTargets)
+    install(EXPORT stream-punkTargets
+        NAMESPACE stream-punk::
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/stream-punk)
+
+    configure_package_config_file(
+        "${CMAKE_SOURCE_DIR}/cmake/stream-punk-config.cmake.in"
+        "${CMAKE_BINARY_DIR}/stream-punk-config.cmake"
+        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/stream-punk)
+    write_basic_package_version_file(
+        "${CMAKE_BINARY_DIR}/stream-punk-config-version.cmake"
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY SameMajorVersion)
+    install(FILES
+        "${CMAKE_BINARY_DIR}/stream-punk-config.cmake"
+        "${CMAKE_BINARY_DIR}/stream-punk-config-version.cmake"
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/stream-punk)
+
+    if(TARGET sp-gen)
+        install(TARGETS sp-gen RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+        install(DIRECTORY runtimes/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/stream-punk/runtimes
+            FILES_MATCHING
+                PATTERN "*.ts" PATTERN "*.js" PATTERN "*.py"
+                PATTERN "*.java" PATTERN "*.go" PATTERN "*.rs"
+                PATTERN "*.kt" PATTERN "*.mod" PATTERN "*.json")
+    endif()
+endif()
